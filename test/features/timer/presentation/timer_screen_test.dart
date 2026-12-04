@@ -50,9 +50,8 @@ void main() {
   testWidgets(
     'initially displays timer setting screen without AppBar action buttons',
     (tester) async {
-      when(
-        () => mockTimerBloc.state,
-      ).thenReturn(const TimerState(status: TimerStatus.idle, presets: []));
+      when(() => mockTimerBloc.state)
+          .thenReturn(const TimerState(status: TimerStatus.idle, presets: []));
 
       await tester.pumpWidget(createWidgetUnderTest());
 
@@ -71,9 +70,8 @@ void main() {
   testWidgets('tapping start button dispatches StartTimer event', (
     tester,
   ) async {
-    when(
-      () => mockTimerBloc.state,
-    ).thenReturn(const TimerState(status: TimerStatus.idle, presets: []));
+    when(() => mockTimerBloc.state)
+        .thenReturn(const TimerState(status: TimerStatus.idle, presets: []));
 
     await tester.pumpWidget(createWidgetUnderTest());
 
@@ -91,9 +89,8 @@ void main() {
   testWidgets(
     'tapping reset button on setting screen resets picker time to 0',
     (tester) async {
-      when(
-        () => mockTimerBloc.state,
-      ).thenReturn(const TimerState(status: TimerStatus.idle, presets: []));
+      when(() => mockTimerBloc.state)
+          .thenReturn(const TimerState(status: TimerStatus.idle, presets: []));
 
       await tester.pumpWidget(createWidgetUnderTest());
 
@@ -319,4 +316,46 @@ void main() {
     expect(activeTop < inactive1Top, isTrue);
     expect(activeTop < inactive2Top, isTrue);
   });
+
+  testWidgets(
+    'tapping a saved preset while a timer is active stays on the timer list',
+    (tester) async {
+      const preset1 = TimerPreset(id: 'p1', duration: Duration(minutes: 1));
+      const preset3 = TimerPreset(id: 'p3', duration: Duration(minutes: 10));
+      when(() => mockTimerBloc.state).thenReturn(
+        const TimerState(
+          status: TimerStatus.running,
+          presets: [preset1, preset3],
+          activePresetId: 'p3',
+          activeTimers: {
+            'p3': ActiveTimerData(
+              id: 'p3',
+              duration: Duration(minutes: 10),
+              remaining: Duration(minutes: 10),
+              status: TimerStatus.running,
+            ),
+          },
+        ),
+      );
+
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('timer_goto_setting_button')),
+        findsOneWidget,
+      );
+
+      // Tap the preset row (left part, away from its play button).
+      final row = tester.getRect(find.byKey(const ValueKey('p1')));
+      await tester.tapAt(Offset(row.left + 40, row.center.dy));
+      await tester.pumpAndSettle();
+
+      // Still the timer list: the setup screen didn't open.
+      expect(
+        find.byKey(const Key('timer_goto_setting_button')),
+        findsOneWidget,
+      );
+      verifyNever(() => mockTimerBloc.add(any()));
+    },
+  );
 }

@@ -1,10 +1,13 @@
 import 'package:equatable/equatable.dart';
+
 import '../data/models/lap_time_model.dart';
 
 enum StopwatchStatus { initial, running, stopped }
 
 class StopwatchState extends Equatable {
   final StopwatchStatus status;
+
+  /// Time counted at emit; a running display counts on from here.
   final Duration elapsed;
   final List<LapTime> laps;
 

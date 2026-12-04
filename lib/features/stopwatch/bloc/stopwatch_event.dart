@@ -7,6 +7,11 @@ abstract class StopwatchEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+/// Restores the stopwatch saved last time (it may still be running).
+class LoadStopwatch extends StopwatchEvent {
+  const LoadStopwatch();
+}
+
 class StartStopwatch extends StopwatchEvent {}
 
 class StopStopwatch extends StopwatchEvent {}
@@ -14,11 +19,3 @@ class StopStopwatch extends StopwatchEvent {}
 class ResetStopwatch extends StopwatchEvent {}
 
 class LapStopwatch extends StopwatchEvent {}
-
-class StopwatchTick extends StopwatchEvent {
-  final Duration elapsed;
-  const StopwatchTick(this.elapsed);
-
-  @override
-  List<Object?> get props => [elapsed];
-}

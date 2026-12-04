@@ -51,30 +51,30 @@ void main() {
     );
   }
 
-  testWidgets('renders initial stopwatch screen with MechanixAppBar and no laps before tapping lap button', (
-    tester,
-  ) async {
-    when(
-      () => mockStopwatchBloc.state,
-    ).thenReturn(const StopwatchState(status: StopwatchStatus.initial));
+  testWidgets(
+    'renders initial stopwatch screen with MechanixAppBar and no laps before tapping lap button',
+    (tester) async {
+      when(() => mockStopwatchBloc.state)
+          .thenReturn(const StopwatchState(status: StopwatchStatus.initial));
 
-    await tester.pumpWidget(createWidgetUnderTest());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
 
-    // Verify AppBar title
-    expect(find.text('STOPWATCH'), findsOneWidget);
+      // Verify AppBar title
+      expect(find.text('STOPWATCH'), findsOneWidget);
 
-    // Verify no lap items are rendered initially
-    expect(find.byType(LapListItem), findsNothing);
+      // Verify no lap items are rendered initially
+      expect(find.byType(LapListItem), findsNothing);
 
-    // Verify buttons
-    expect(find.byKey(const Key('stopwatch_lap_button')), findsOneWidget);
-    expect(find.byKey(const Key('stopwatch_start_button')), findsOneWidget);
+      // Verify buttons
+      expect(find.byKey(const Key('stopwatch_lap_button')), findsOneWidget);
+      expect(find.byKey(const Key('stopwatch_start_button')), findsOneWidget);
 
-    // Tap start button
-    await tester.tap(find.byKey(const Key('stopwatch_start_button')));
-    verify(() => mockStopwatchBloc.add(StartStopwatch())).called(1);
-  });
+      // Tap start button
+      await tester.tap(find.byKey(const Key('stopwatch_start_button')));
+      verify(() => mockStopwatchBloc.add(StartStopwatch())).called(1);
+    },
+  );
 
   testWidgets('renders running stopwatch state with laps and action buttons', (
     tester,
@@ -106,7 +106,8 @@ void main() {
     );
 
     await tester.pumpWidget(createWidgetUnderTest());
-    await tester.pumpAndSettle();
+    // Running never settles: pump instead.
+    await tester.pump(const Duration(milliseconds: 500));
 
     // Verify Lap items are rendered in ascending order
     expect(find.byType(LapListItem), findsNWidgets(3));
@@ -127,24 +128,55 @@ void main() {
     verify(() => mockStopwatchBloc.add(StopStopwatch())).called(1);
   });
 
-  testWidgets('renders stopped/paused stopwatch state with reset and start buttons', (
+  testWidgets(
+    'renders stopped/paused stopwatch state with reset and start buttons',
+    (tester) async {
+      when(() => mockStopwatchBloc.state).thenReturn(
+        const StopwatchState(
+          status: StopwatchStatus.stopped,
+          elapsed: Duration(seconds: 50),
+        ),
+      );
+
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('stopwatch_reset_button')), findsOneWidget);
+      expect(find.byKey(const Key('stopwatch_start_button')), findsOneWidget);
+
+      // Tap reset button
+      await tester.tap(find.byKey(const Key('stopwatch_reset_button')));
+      verify(() => mockStopwatchBloc.add(ResetStopwatch())).called(1);
+    },
+  );
+
+  testWidgets('a running stopwatch counts on from the time it was given', (
     tester,
   ) async {
     when(() => mockStopwatchBloc.state).thenReturn(
       const StopwatchState(
-        status: StopwatchStatus.stopped,
+        status: StopwatchStatus.running,
         elapsed: Duration(seconds: 50),
       ),
     );
 
     await tester.pumpWidget(createWidgetUnderTest());
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('50', findRichText: true), findsOneWidget);
+  });
 
-    expect(find.byKey(const Key('stopwatch_reset_button')), findsOneWidget);
-    expect(find.byKey(const Key('stopwatch_start_button')), findsOneWidget);
+  testWidgets('a stopped stopwatch shows its time and does not tick', (
+    tester,
+  ) async {
+    when(() => mockStopwatchBloc.state).thenReturn(
+      const StopwatchState(
+        status: StopwatchStatus.stopped,
+        elapsed: Duration(minutes: 1, seconds: 2, milliseconds: 340),
+      ),
+    );
 
-    // Tap reset button
-    await tester.tap(find.byKey(const Key('stopwatch_reset_button')));
-    verify(() => mockStopwatchBloc.add(ResetStopwatch())).called(1);
+    await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pumpAndSettle(); // settles: no ticker while stopped
+    expect(find.text('00:01:02.34', findRichText: true), findsOneWidget);
   });
 }
