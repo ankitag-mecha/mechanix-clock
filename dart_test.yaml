@@ -1,0 +1,6 @@
+# Place at the package root (next to pubspec.yaml).
+# Declares the tags used in integration_test/ so the runner doesn't warn.
+tags:
+  assumption:   # unconfirmed product decision: failure = check the spec
+  clean-state:  # needs fresh app data
+  slow:         # waits on real time
