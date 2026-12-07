@@ -10,7 +10,7 @@ import 'package:flutter/foundation.dart';
 enum ClockTab {
   alarm('ALARMS', 'alarm.png'),
   stopwatch('Stopwatch', 'stopwatch.png'),
-  worldClock('World Clock', 'world_clock.png'),
+  worldClock('WORLD CLOCK', 'world_clock.png'),
   timer('Timer', 'timer.png');
 
   const ClockTab(this.title, this.iconAsset);
@@ -27,8 +27,11 @@ enum ClockTab {
 abstract final class Texts {
   // Alarm: empty list (l10n.no_alarms)
   static const noAlarms = 'NO ALARMS';
-  // World clock: empty state (l10n.no_world_clocks)
+  // World clock: empty state (l10n.no_world_clocks, tap_to_add_cities)
   static const noClocks = 'No world clocks added yet';
+  static const tapToAddCities = 'Tap + to add cities around the world.';
+  // World clock: add-city search with no match (l10n.no_cities_found)
+  static const noCitiesFound = 'No cities found';
   // Stopwatch: idle display (always hh:mm:ss.cc) and part of it
   static const stopwatchIdle = '00:00:00.00';
   static const stopwatchZero = '00:00';
@@ -59,4 +62,14 @@ abstract final class TimerKeys {
   static const runningDot = Key('timer_running_dot'); // on the tab bar
   static Key presetPlay(String id) => Key('timer_preset_play_button_$id');
   static Key presetDelete(String id) => Key('timer_preset_delete_button_$id');
+}
+
+/// Keys already in the app (world_clock_screen.dart, add_city_sheet.dart,
+/// world_clock_item.dart).
+abstract final class WorldClockKeys {
+  static const addCity = Key('world_clock_add_city_button'); // + button
+  static const search = Key('add_city_search_field');
+  static Key cityTile(String city) =>
+      Key('add_city_tile_${city.replaceAll(' ', '_')}');
+  static Key delete(String clockId) => Key('delete_clock_$clockId');
 }

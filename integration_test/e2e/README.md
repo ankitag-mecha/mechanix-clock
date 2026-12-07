@@ -10,17 +10,20 @@ integration_test/
     ├── features/              # WHAT to test: one file per feature, tests only
     │   ├── smoke_test.dart    # phase 0: launch, tabs, default screens
     │   ├── stopwatch_test.dart # phase 1: controls, laps, timing, restore
-    │   └── timer_test.dart    # phase 2: presets, run/pause, finish, restore
+    │   ├── timer_test.dart    # phase 2: presets, run/pause, finish, restore
+    │   └── world_clock_test.dart # phase 3: add, search, times, delete
     ├── robots/                # HOW to use a screen: finders, taps, checks
     │   ├── base_robot.dart    # shared tap / swipe / wait / error checks
     │   ├── app_robot.dart     # launch, relaunch, bottom-tab navigation
     │   ├── stopwatch_robot.dart # stopwatch buttons, display, laps
-    │   └── timer_robot.dart   # timer picker, presets, countdown rows
+    │   ├── timer_robot.dart   # timer picker, presets, countdown rows
+    │   └── world_clock_robot.dart # city list, add sheet, search
     └── helpers/               # plumbing used by robots and tests, no screen knowledge
         ├── test_app.dart      # binding, tags, failed-test list, resetAppData()
         ├── selectors.dart     # tab icons, titles, texts (single source of truth)
         ├── finders.dart       # findAsset(): finds PNG icons by file name
         ├── clockd.dart        # talks to mxclockd: clear, count, remove timers
+        ├── world_time.dart    # expected city time/offset/day, without app code
         ├── waits.dart         # pumpFor / pumpBriefly / pumpUntilFound
         └── time_parse.dart    # "01:02:15.42" → Duration
 ```
@@ -28,10 +31,7 @@ integration_test/
 `dart_test.yaml` (tag declarations) stays at the package root, next to
 `pubspec.yaml`.
 
-Planned, one per phase:
-`world_clock_robot.dart`, `alarm_robot.dart`, plus shared
-`robots/widgets/wheel_picker_robot.dart` (alarm + timer pickers) and
-`sound_picker_robot.dart` (alarm sound + timer sound pages).
+Planned for phase 4: `robots/alarm_robot.dart` and `features/alarm_test.dart`.
 
 ## Before you run
 

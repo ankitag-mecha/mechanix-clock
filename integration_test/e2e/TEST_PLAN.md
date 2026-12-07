@@ -126,24 +126,40 @@ File: `features/timer_test.dart`.
 
 ## WC — World clock (Phase 3)
 
-| ID | Test | Frame | Tags |
-|---|---|---|---|
-| WC1 | Empty state "No other clocks" | W01 | clean-state |
-| WC2 | "+" opens Add clock, cities sorted by UTC offset | W02 | |
-| WC3 | Each row shows day, UTC offset, city and time | W02 | |
-| WC4 | Tapping a city adds it and returns to the list | W03 | |
-| WC5 | Shown time = UTC now + city offset (±1 min) | W03 | |
-| WC6 | Relative label (e.g. "Today, -5h 30m") matches the device zone | W03 | |
-| WC7 | Day label (Yesterday / Today / Tomorrow) matches the city's date | W02/W03 | |
-| WC8 | Swipe left shows delete; trash removes it with no confirmation | W04→W05 | |
-| WC9 | Swiping back without tapping trash keeps the city | W04 | assumption |
-| WC10 | Search by name: "Lo" → London, Lomé, Los Angeles | W06 | |
-| WC11 | Search by UTC offset | W06 | |
-| WC12 | Search ignores upper/lower case | W06 | assumption |
-| WC13 | No match shows an empty-result message | W06 | assumption |
-| WC14 | Clear (×) resets the query and shows the full list | W06 | |
-| WC15 | The same city can't be added twice | W02 | assumption |
-| WC16 | 10+ cities: list scrolls, no overflow | W03 | |
+How it works today: + opens a sheet with a search field and every city A–Z;
+tapping a city adds it (sheet closes). Search matches city name or country,
+any case. Rows show city · "Today, UTC +5:30" · "9:05 PM", redrawn on the
+minute; swipe left to delete. Stored by the app (no mxclockd).
+Times are checked only for cities without daylight saving (Tokyo, Kolkata,
+Kathmandu, Honolulu) against UTC + offset, computed in
+`helpers/world_time.dart` without the app's code.
+File: `features/world_clock_test.dart`.
+
+| ID | Test | Frame | Tags | Status |
+|---|---|---|---|---|
+| WC1 | Fresh install: empty state with a hint | W01 | clean-state | ☑ |
+| WC2 | + opens the add sheet: search field, cities A–Z | W02 | | ☑ |
+| WC3 | Tapping a city adds it and closes the sheet | W02→W03 | | ☑ |
+| WC4 | Cities are listed in the order they were added | W03 | | ☑ |
+| WC5 | Adding the same city twice lists it once | W02 | | ☑ |
+| WC6 | Each city shows its UTC offset and day (Today/Tomorrow/Yesterday) | W03 | | ☑ |
+| WC7 | Each city shows the right time (UTC + offset, ±1 min) | W03 | | ☑ |
+| WC8 | Times update when the minute changes | W03 | slow | ☑ |
+| WC9 | Search by city name, ignoring case | W06 | | ☑ |
+| WC10 | Search by country: "india" → only Indian cities | W06 | | ☑ |
+| WC11 | No match shows "No cities found" | W06 | | ☑ |
+| WC12 | × clears the search and the full list returns | W06 | | ☑ |
+| WC13 | Search by UTC offset: "+5:30" finds Kolkata | W06 | assumption | ✗ not built |
+| WC14 | Swipe left + delete removes the city (no confirmation) | W04→W05 | | ☑ |
+| WC15 | Deleting the last city shows the empty state again | W05→W01 | | ☑ |
+| WC16 | Cities survive a restart in the same order; deleted stay deleted | — | | ☑ |
+| WC17 | 10 cities: the list scrolls, no errors | W03 | | ◐ |
+| WC18 | Cities with daylight saving (London, New York) show the right time | — | manual | |
+
+**Differences from the design (questions for the team):**
+- WC13: design W06 says search works "by name or UTC offset"; the app
+  searches name and country only. Expected to fail until built.
+- Design W02 sorts the add list by UTC offset; the app sorts A–Z.
 
 ## AL — Alarm (Phase 4)
 
