@@ -34,8 +34,10 @@ abstract final class Texts {
   static const stopwatchZero = '00:00';
   // Stopwatch lap label (l10n.lap_padded): LAP 01, LAP 02, ...
   static String lapLabel(int n) => 'LAP ${n.toString().padLeft(2, '0')}';
-  // Timer: defaultTimerPresets (1, 5, 10, 30 min), shown as mm:ss
+  // Timer: defaultTimerPresets (1, 5, 10, 30 min), shown as mm:ss,
+  // with a subtitle built from l10n min_abbr / minutes_abbr / sec_abbr ...
   static const timerPresets = ['01:00', '05:00', '10:00', '30:00'];
+  static const timerPresetSubtitles = ['1 min', '5 mins', '10 mins', '30 mins'];
 }
 
 /// Keys already in the app (stopwatch_screen.dart, main_navigation_container.dart).
@@ -45,4 +47,16 @@ abstract final class StopwatchKeys {
   static const lap = Key('stopwatch_lap_button'); // disabled before start
   static const reset = Key('stopwatch_reset_button'); // only while paused
   static const runningDot = Key('stopwatch_running_dot'); // on the tab bar
+}
+
+/// Keys already in the app (timer_screen.dart and its widgets).
+abstract final class TimerKeys {
+  static const start = Key('timer_start_button'); // setup screen, play icon
+  static const resetPicker = Key('timer_left_button'); // setup screen, ×
+  static const openSetup = Key('timer_goto_setting_button'); // + in app bar
+  static const pause = Key('timer_active_pause_button');
+  static const resume = Key('timer_active_resume_button');
+  static const runningDot = Key('timer_running_dot'); // on the tab bar
+  static Key presetPlay(String id) => Key('timer_preset_play_button_$id');
+  static Key presetDelete(String id) => Key('timer_preset_delete_button_$id');
 }

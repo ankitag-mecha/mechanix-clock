@@ -13,12 +13,11 @@ abstract class BaseRobot {
   // Actions
   // ===========================================================================
 
-  /// Tap and wait for all animations to finish.
-  /// Do NOT use while a stopwatch / timer is running (see [tapAndPump]).
+  /// Tap and wait for animations to finish (at most a few seconds).
   Future<void> tapAndSettle(Finder finder) async {
     _expectOne(finder);
     await tester.tap(finder);
-    await tester.pumpAndSettle();
+    await tester.settle();
   }
 
   /// Tap and render briefly. Safe on screens with a running ticker.
@@ -45,7 +44,7 @@ abstract class BaseRobot {
   Future<void> swipeLeft(Finder row) async {
     _expectOne(row);
     await tester.drag(row, const Offset(-300, 0));
-    await tester.pumpAndSettle();
+    await tester.settle();
   }
 
   // ===========================================================================

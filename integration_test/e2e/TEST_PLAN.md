@@ -68,47 +68,61 @@ Display is always `hh:mm:ss.cc`. Laps: latest at the bottom, as
 
 | ID | Test | Frame | Tags | Status |
 |---|---|---|---|---|
-| SW1 | Idle: 00:00:00.00, start and a disabled lap button | S01 | | ◐ |
-| SW2 | Lap button does nothing before start | S01 | | ◐ |
-| SW3 | Start: time advances (~1 s in 1 s) | S02 | | ◐ |
-| SW4 | Running: lap + pause shown, running dot on the tab | S02 | | ◐ |
-| SW5 | Pause freezes the time | S04 | | ◐ |
-| SW6 | Paused: reset + start shown, running dot gone | S04 | | ◐ |
-| SW7 | Resume continues from the paused time, not 0 | S04 | | ◐ |
-| SW8 | Reset returns to idle and clears laps | S04→S01 | | ◐ |
-| SW9 | Lap adds "LAP 01" with split = total | S03 | | ◐ |
-| SW10 | Laps in order, latest at the bottom, splits add up to the total | S03 | | ◐ |
-| SW11 | Laps stay listed after pause | S04 | | ◐ |
-| SW12 | 50 laps: latest shown, no errors | S03 | | ◐ |
-| SW13 | Keeps counting on another tab; running dot shows there | — | slow | ◐ |
-| SW14 | Accuracy: 3 s real time = 3 s ±0.3 s on the display | S02 | slow | ◐ |
-| SW15 | Running stopwatch keeps running after an app restart | — | slow | ◐ |
-| SW16 | Paused time and laps are restored after a restart | — | | ◐ |
-| SW17 | Space starts and pauses (keyboard shortcut) | — | | ◐ |
-| SW18 | 10 fast start/pause rounds cause no errors | — | | ◐ |
+| SW1 | Idle: 00:00:00.00, start and a disabled lap button | S01 | | ☑ |
+| SW2 | Lap button does nothing before start | S01 | | ☑ |
+| SW3 | Start: time advances (~1 s in 1 s) | S02 | | ☑ |
+| SW4 | Running: lap + pause shown, running dot on the tab | S02 | | ☑ |
+| SW5 | Pause freezes the time | S04 | | ☑ |
+| SW6 | Paused: reset + start shown, running dot gone | S04 | | ☑ |
+| SW7 | Resume continues from the paused time, not 0 | S04 | | ☑ |
+| SW8 | Reset returns to idle and clears laps | S04→S01 | | ☑ |
+| SW9 | Lap adds "LAP 01" with split = total | S03 | | ☑ |
+| SW10 | Laps in order, latest at the bottom, splits add up to the total | S03 | | ☑ |
+| SW11 | Laps stay listed after pause | S04 | | ☑ |
+| SW12 | 50 laps: latest shown, no errors | S03 | | ☑ |
+| SW13 | Keeps counting on another tab; running dot shows there | — | slow | ☑ |
+| SW14 | Accuracy: 3 s real time = 3 s ±0.3 s on the display | S02 | slow | ☑ |
+| SW15 | Running stopwatch keeps running after an app restart | — | slow | ☑ |
+| SW16 | Paused time and laps are restored after a restart | — | | ☑ |
+| SW17 | Space starts and pauses (keyboard shortcut) | — | | ☑ |
+| SW18 | 10 fast start/pause rounds cause no errors | — | | ☑ |
 | SW19 | Over 1 hour: hours shown in full brightness | S05 | manual* |  |
 | SW20 | Reboot resets the stopwatch to 0 (by design, boot id) | — | manual | |
 
 ## TM — Timer (Phase 2)
 
-| ID | Test | Frame | Tags |
-|---|---|---|---|
-| TM1 | Presets listed with labels (2 min, 5 min, Pomodoro 25 min) | T01 | clean-state |
-| TM2 | Starting a preset opens running screen at 00:02:00 | T03 | |
-| TM3 | Countdown goes down over time | T03 | slow |
-| TM4 | Pause freezes; resume continues | T04 | slow |
-| TM5 | Reset (while paused) restores the full duration | T04 | |
-| TM6 | Stop returns to the preset list | T03→T01 | |
-| TM7 | Add timer: set hh mm ss on the picker and start | T02 | |
-| TM8 | Add timer: 00:00:00 can't be started | T02 | assumption |
-| TM9 | Short timer (00:00:03) reaches 00:00:00 and rings (restart + stop shown) | T05 | slow |
-| TM10 | Stop while ringing silences it and returns | T05 | slow |
-| TM11 | Restart while ringing runs the same duration again | T05 | slow |
-| TM12 | Timer sound: choose another sound, row shows its name | T06 | |
-| TM13 | Sound is single choice (one radio selected) | T06 | |
-| TM14 | Keeps counting across a tab switch | — | slow |
-| TM15 | Picker maximum 23:59:59 accepted | T02 | |
-| TM16 | A custom timer is saved as a preset | T01/T02 | assumption |
+How it works today: a SETUP screen (hh:mm:ss picker, × reset, ▶ start, preset
+list) and a PLAY screen (running/paused timers on top with ⏸/▶, + to go back
+to setup). Only one timer runs at a time. A custom time is saved as a preset.
+mxclockd schedules and rings timers; the app returns to setup at 0. Paused
+timers are kept by the app (mxclockd has no pause). **Needs mxclockd running.**
+File: `features/timer_test.dart`.
+
+| ID | Test | Frame | Tags | Status |
+|---|---|---|---|---|
+| TM1 | Fresh install: picker 00:01:00, presets 1/5/10/30 min with subtitles | T01 | clean-state | ☑ |
+| TM2 | × sets the picker to 00:00:00; start then does nothing | T02 | | ☑ |
+| TM3 | Tapping a preset loads it into the picker (does not start it) | T01→T02 | | ☑ |
+| TM4 | Playing a preset: countdown row, pause, +, running dot; scheduled in mxclockd | T03 | | ☑ |
+| TM5 | The countdown goes down in real time | T03 | slow | ☑ |
+| TM6 | Pause freezes the time; not scheduled in mxclockd while paused | T04 | | ☑ |
+| TM7 | Resume continues from the paused time | T04 | | ☑ |
+| TM8 | Only one timer runs: starting another pauses the first | — | | ☑ |
+| TM9 | A 3 s custom timer reaches 0, setup returns, mxclockd fires it | T05 | slow | ☑ |
+| TM10 | A custom time is saved as a new preset ("00:07", "7 secs") | T02 | | ☑ |
+| TM11 | Starting from setup replaces the old timer; it is removed from mxclockd | — | | ☑ |
+| TM12 | A deleted preset is gone, also after a restart | T01 | | ☑ |
+| TM13 | Keeps counting on another tab; running dot shows there | — | slow | ☑ |
+| TM14 | A running timer keeps running after an app restart (from mxclockd) | — | slow | ☑ |
+| TM15 | A paused timer is restored paused with the same time left | — | | ☑ |
+| TM16 | Ringing: notification + sound when a timer ends | T05 | manual | |
+| TM17 | mxclockd stopped: starting shows a "couldn't start" message | — | manual | |
+
+**Questions for the team (found while reading the code):**
+- There is no way to stop or cancel a running timer: `CancelTimer` exists in
+  the bloc but no button uses it. Design T03 shows a stop button. Planned?
+- When a timer ends, the app only returns to setup; ringing is a desktop
+  notification from mxclockd. Design T05 shows an in-app "time's up" screen.
 
 ## WC — World clock (Phase 3)
 

@@ -37,7 +37,8 @@ class AppRobot extends BaseRobot {
   Future<void> launch() async {
     await resetAppData();
     app.main();
-    await tester.pumpAndSettle();
+    await tester.pumpUntilFound(navBar); // first screen is up
+    await tester.settle();
   }
 
   /// Restarts the app WITHOUT clearing data, to test what it restores

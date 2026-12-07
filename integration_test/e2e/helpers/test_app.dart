@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'clockd.dart';
+
 // =============================================================================
 // Tags (declared in dart_test.yaml). Filter with e.g.
 //   --exclude-tags assumption,clean-state,slow
@@ -58,15 +60,17 @@ void testWidgets(
   }, tags: tags, skip: skip);
 }
 
-/// Clears persisted app data so every test starts from a fresh install.
+/// Clears all saved data so every test starts like a fresh install:
 ///
-/// The app keeps these in SharedPreferences: last_tab (the app reopens on
-/// the last tab used), world_clocks_list, timer_presets_list, timer_paused,
-/// stopwatch_state, clockd_timer_ids.
+/// * the app's SharedPreferences: last_tab (the app reopens on the last tab
+///   used), world_clocks_list, timer_presets_list, timer_paused,
+///   stopwatch_state, clockd_timer_ids;
+/// * every alarm and timer in mxclockd (also stops one that is ringing).
 ///
-/// TODO(phase 4): alarms live in the mxclockd service, not here. Clear them
-/// through mxclockd too once the alarm tests need an empty list.
+/// WARNING: on your own PC this deletes the alarms you set by hand.
+/// If mxclockd isn't running, only the app's data is cleared.
 Future<void> resetAppData() async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.clear();
+  await Clockd.clearAll();
 }

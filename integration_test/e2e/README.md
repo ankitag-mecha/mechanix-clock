@@ -9,15 +9,18 @@ integration_test/
     ├── TEST_PLAN.md           # what we test, by phase, with IDs and status
     ├── features/              # WHAT to test: one file per feature, tests only
     │   ├── smoke_test.dart    # phase 0: launch, tabs, default screens
-    │   └── stopwatch_test.dart # phase 1: controls, laps, timing, restore
+    │   ├── stopwatch_test.dart # phase 1: controls, laps, timing, restore
+    │   └── timer_test.dart    # phase 2: presets, run/pause, finish, restore
     ├── robots/                # HOW to use a screen: finders, taps, checks
     │   ├── base_robot.dart    # shared tap / swipe / wait / error checks
     │   ├── app_robot.dart     # launch, relaunch, bottom-tab navigation
-    │   └── stopwatch_robot.dart # stopwatch buttons, display, laps
+    │   ├── stopwatch_robot.dart # stopwatch buttons, display, laps
+    │   └── timer_robot.dart   # timer picker, presets, countdown rows
     └── helpers/               # plumbing used by robots and tests, no screen knowledge
         ├── test_app.dart      # binding, tags, failed-test list, resetAppData()
         ├── selectors.dart     # tab icons, titles, texts (single source of truth)
         ├── finders.dart       # findAsset(): finds PNG icons by file name
+        ├── clockd.dart        # talks to mxclockd: clear, count, remove timers
         ├── waits.dart         # pumpFor / pumpBriefly / pumpUntilFound
         └── time_parse.dart    # "01:02:15.42" → Duration
 ```
@@ -25,10 +28,25 @@ integration_test/
 `dart_test.yaml` (tag declarations) stays at the package root, next to
 `pubspec.yaml`.
 
-Planned, one per phase: `robots/timer_robot.dart`,
+Planned, one per phase:
 `world_clock_robot.dart`, `alarm_robot.dart`, plus shared
 `robots/widgets/wheel_picker_robot.dart` (alarm + timer pickers) and
 `sound_picker_robot.dart` (alarm sound + timer sound pages).
+
+## Before you run
+
+Timer (and later alarm) tests need **mxclockd** running in another terminal
+(`RUST_LOG=info ./target/release/mxclockd`). Each test empties it first, so
+**alarms you set by hand on this PC are deleted** by any test run.
+
+Keep the screen on and the lid open. When the PC locks or sleeps, the app
+stops drawing frames and every test stalls (one run took 90 min instead of 2).
+To block lock and sleep for the length of a run only:
+
+```bash
+gnome-session-inhibit --inhibit idle:suspend \
+  flutter-elinux test integration_test/e2e/all_test.dart -d elinux-wayland
+```
 
 ## Run
 

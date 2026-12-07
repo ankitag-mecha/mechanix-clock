@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show CircularProgressIndicator, debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Waiting helpers for a clock app.
@@ -20,6 +21,25 @@ extension Waits on WidgetTester {
       await Future<void>.delayed(step);
       await pump();
     }
+  }
+
+  /// Like pumpAndSettle, but never hangs: renders until nothing is animating,
+  /// or gives up quietly after [max] and carries on (returns false).
+  ///
+  /// pumpAndSettle has no real limit on a device: one endless animation (a
+  /// loading spinner that never stops) froze a whole run for over an hour.
+  /// When it gives up it prints what was on screen, to help find the cause.
+  Future<bool> settle({Duration max = const Duration(seconds: 3)}) async {
+    final clock = Stopwatch()..start();
+    while (clock.elapsed < max) {
+      await pump();
+      if (!binding.hasScheduledFrame) return true;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    debugPrint('settle(): still animating after ${max.inMilliseconds} ms; '
+        'loading spinners on screen: '
+        '${find.byType(CircularProgressIndicator).evaluate().length}');
+    return false;
   }
 
   /// Enough time for a tap / page transition animation to finish.
