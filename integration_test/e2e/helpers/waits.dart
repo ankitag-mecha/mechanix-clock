@@ -25,18 +25,31 @@ extension Waits on WidgetTester {
   /// Enough time for a tap / page transition animation to finish.
   Future<void> pumpBriefly() => pumpFor(const Duration(milliseconds: 400));
 
-  /// Pumps until [finder] matches something, or fails after [timeout].
-  Future<void> pumpUntilFound(
-    Finder finder, {
+  /// Pumps until [condition] is true, or fails after [timeout].
+  /// [what] describes the condition in the failure message.
+  Future<void> pumpUntil(
+    bool Function() condition, {
+    required String what,
     Duration timeout = const Duration(seconds: 10),
   }) async {
     final clock = Stopwatch()..start();
     while (clock.elapsed < timeout) {
       await pump();
-      if (finder.evaluate().isNotEmpty) return;
+      if (condition()) return;
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
-    throw TestFailure(
-        'Not found within ${timeout.inMilliseconds} ms: ${finder.describeMatch(Plurality.zero)}');
+    throw TestFailure('Timed out after ${timeout.inMilliseconds} ms '
+        'waiting for: $what');
   }
+
+  /// Pumps until [finder] matches something, or fails after [timeout].
+  Future<void> pumpUntilFound(
+    Finder finder, {
+    Duration timeout = const Duration(seconds: 10),
+  }) =>
+      pumpUntil(
+        () => finder.evaluate().isNotEmpty,
+        what: finder.describeMatch(Plurality.one),
+        timeout: timeout,
+      );
 }

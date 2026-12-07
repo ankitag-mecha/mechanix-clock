@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mechanix_clock/main.dart' as app; // use the name from pubspec.yaml
 import 'package:widgets/widgets.dart' show MechanixNavigationBar;
@@ -5,6 +6,7 @@ import 'package:widgets/widgets.dart' show MechanixNavigationBar;
 import '../helpers/finders.dart';
 import '../helpers/selectors.dart';
 import '../helpers/test_app.dart';
+import '../helpers/waits.dart';
 import 'base_robot.dart';
 
 /// App-level robot: launching and moving between tabs.
@@ -36,6 +38,19 @@ class AppRobot extends BaseRobot {
     await resetAppData();
     app.main();
     await tester.pumpAndSettle();
+  }
+
+  /// Restarts the app WITHOUT clearing data, to test what it restores
+  /// (last tab, a running stopwatch, ...).
+  ///
+  /// The old app is removed first. Calling main() while it is still on screen
+  /// would reuse its widgets (same root widget type), keeping every bloc's
+  /// in-memory state, so nothing would really be restored from storage.
+  /// Uses pump, not settle: a restored running stopwatch never settles.
+  Future<void> relaunch() async {
+    await tester.pumpWidget(const SizedBox.shrink()); // "close" the app
+    app.main();
+    await tester.pumpFor(const Duration(seconds: 1));
   }
 
   /// Opens [tab]. Uses pump, not settle: a running stopwatch / timer on any

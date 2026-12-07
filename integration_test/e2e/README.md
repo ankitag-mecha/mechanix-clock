@@ -8,10 +8,12 @@ integration_test/
     ├── all_test.dart          # entry point: runs every feature suite in one build
     ├── TEST_PLAN.md           # what we test, by phase, with IDs and status
     ├── features/              # WHAT to test: one file per feature, tests only
-    │   └── smoke_test.dart    # phase 0: launch, tabs, default screens
+    │   ├── smoke_test.dart    # phase 0: launch, tabs, default screens
+    │   └── stopwatch_test.dart # phase 1: controls, laps, timing, restore
     ├── robots/                # HOW to use a screen: finders, taps, checks
-    │   ├── base_robot.dart    # shared tap / swipe / error checks
-    │   └── app_robot.dart     # launch + bottom-tab navigation
+    │   ├── base_robot.dart    # shared tap / swipe / wait / error checks
+    │   ├── app_robot.dart     # launch, relaunch, bottom-tab navigation
+    │   └── stopwatch_robot.dart # stopwatch buttons, display, laps
     └── helpers/               # plumbing used by robots and tests, no screen knowledge
         ├── test_app.dart      # binding, tags, failed-test list, resetAppData()
         ├── selectors.dart     # tab icons, titles, texts (single source of truth)
@@ -23,7 +25,7 @@ integration_test/
 `dart_test.yaml` (tag declarations) stays at the package root, next to
 `pubspec.yaml`.
 
-Planned, one per phase: `robots/stopwatch_robot.dart`, `timer_robot.dart`,
+Planned, one per phase: `robots/timer_robot.dart`,
 `world_clock_robot.dart`, `alarm_robot.dart`, plus shared
 `robots/widgets/wheel_picker_robot.dart` (alarm + timer pickers) and
 `sound_picker_robot.dart` (alarm sound + timer sound pages).

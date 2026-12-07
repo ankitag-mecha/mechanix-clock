@@ -2,6 +2,8 @@
 // Values marked VERIFY come from the design, not the source code: check them
 // against the widgets before relying on them, then remove the marker.
 
+import 'package:flutter/foundation.dart';
+
 /// Bottom navigation tabs. Enum order = bar index (0..3) and is used by
 /// AppRobot.expectOnTab, so keep it in bar order. Source:
 /// lib/features/navigation/presentation/screens/main_navigation_container.dart
@@ -27,8 +29,20 @@ abstract final class Texts {
   static const noAlarms = 'NO ALARMS';
   // World clock: empty state (l10n.no_world_clocks)
   static const noClocks = 'No world clocks added yet';
-  // Stopwatch: idle display, minutes:seconds part
+  // Stopwatch: idle display (always hh:mm:ss.cc) and part of it
+  static const stopwatchIdle = '00:00:00.00';
   static const stopwatchZero = '00:00';
+  // Stopwatch lap label (l10n.lap_padded): LAP 01, LAP 02, ...
+  static String lapLabel(int n) => 'LAP ${n.toString().padLeft(2, '0')}';
   // Timer: defaultTimerPresets (1, 5, 10, 30 min), shown as mm:ss
   static const timerPresets = ['01:00', '05:00', '10:00', '30:00'];
+}
+
+/// Keys already in the app (stopwatch_screen.dart, main_navigation_container.dart).
+abstract final class StopwatchKeys {
+  static const start = Key('stopwatch_start_button');
+  static const pause = Key('stopwatch_stop_button'); // pause icon
+  static const lap = Key('stopwatch_lap_button'); // disabled before start
+  static const reset = Key('stopwatch_reset_button'); // only while paused
+  static const runningDot = Key('stopwatch_running_dot'); // on the tab bar
 }

@@ -1,7 +1,7 @@
 // Runs every feature suite in one app build (much faster on device than
 // building each file separately). Add each feature here as it lands.
 import 'features/smoke_test.dart' as smoke;
-// import 'features/stopwatch_test.dart' as stopwatch;   // phase 1
+import 'features/stopwatch_test.dart' as stopwatch;
 // import 'features/timer_test.dart' as timer;           // phase 2
 // import 'features/world_clock_test.dart' as world;     // phase 3
 // import 'features/alarm_test.dart' as alarm;           // phase 4
@@ -9,4 +9,5 @@ import 'features/smoke_test.dart' as smoke;
 
 void main() {
   smoke.main();
+  stopwatch.main();
 }

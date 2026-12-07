@@ -48,36 +48,46 @@ test covers, and expected texts follow the code until that UI lands.
 
 | ID | Test | Frame | Tags | Status |
 |---|---|---|---|---|
-| N1 | App launches without framework errors | — | | ◐ |
-| N2 | Bottom bar shows all 4 tabs | all | | ◐ |
-| N3 | Fresh install opens on the Alarm tab | C01 | | ◐ |
+| N1 | App launches without framework errors | — | | ☑ |
+| N2 | Bottom bar shows all 4 tabs | all | | ☑ |
+| N3 | Fresh install opens on the Alarm tab | C01 | | ☑ |
 | N11 | App reopens on the last tab used | — | | ☐ |
-| N4 | Each tab opens its own screen | all | | ◐ |
-| N5 | Tabs can be revisited in any order | all | | ◐ |
-| N6 | Tapping the active tab again keeps the screen | — | | ◐ |
-| N7 | Alarm empty state "NO ALARMS" | C01 | clean-state | ◐ |
-| N8 | Stopwatch idle at 00:00 | S01 | | ◐ |
-| N9 | World clock empty state "No world clocks added yet" | W01 | clean-state | ◐ |
-| N10 | Timer default presets 01:00 / 05:00 / 10:00 / 30:00 | T01 | clean-state | ◐ |
+| N4 | Each tab opens its own screen | all | | ☑ |
+| N5 | Tabs can be revisited in any order | all | | ☑ |
+| N6 | Tapping the active tab again keeps the screen | — | | ☑ |
+| N7 | Alarm empty state "NO ALARMS" | C01 | clean-state | ☑ |
+| N8 | Stopwatch idle at 00:00 | S01 | | ☑ |
+| N9 | World clock empty state "No world clocks added yet" | W01 | clean-state | ☑ |
+| N10 | Timer default presets 01:00 / 05:00 / 10:00 / 30:00 | T01 | clean-state | ☑ |
 
 ## SW — Stopwatch (Phase 1)
 
-| ID | Test | Frame | Tags |
-|---|---|---|---|
-| SW1 | Idle: 00:00.00, reset disabled, start shown | S01 | |
-| SW2 | Start: time advances | S02 | slow |
-| SW3 | Running: lap and pause shown; reset and start hidden | S02 | |
-| SW4 | Pause freezes the time (same value after 1 s) | S04 | slow |
-| SW5 | Resume continues from the paused value, not 0 | S04 | slow |
-| SW6 | Reset returns to 00:00.00 and clears laps | S04→S01 | |
-| SW7 | Lap adds "Lap 01" with a split time; newest on top | S03 | |
-| SW8 | Laps numbered in order; lap times add up to the total (±0.1 s) | S03 | slow |
-| SW9 | Laps stay listed after pause | S04 | |
-| SW10 | Keeps running across a tab switch | — | slow |
-| SW11 | Accuracy: about 5 s of real time shows 5 s ±0.3 s | S02 | slow |
-| SW12 | 50 laps: list scrolls, no overflow | S03 | |
-| SW13 | Fast start/pause toggling (20×) causes no errors | — | |
-| SW14 | Format switches to hh:mm:ss.cc after 1 hour | S05 | manual* |
+Display is always `hh:mm:ss.cc`. Laps: latest at the bottom, as
+"LAP 01  + split  total". Keys exist in the app (`stopwatch_*_button`,
+`stopwatch_running_dot`). File: `features/stopwatch_test.dart`.
+
+| ID | Test | Frame | Tags | Status |
+|---|---|---|---|---|
+| SW1 | Idle: 00:00:00.00, start and a disabled lap button | S01 | | ◐ |
+| SW2 | Lap button does nothing before start | S01 | | ◐ |
+| SW3 | Start: time advances (~1 s in 1 s) | S02 | | ◐ |
+| SW4 | Running: lap + pause shown, running dot on the tab | S02 | | ◐ |
+| SW5 | Pause freezes the time | S04 | | ◐ |
+| SW6 | Paused: reset + start shown, running dot gone | S04 | | ◐ |
+| SW7 | Resume continues from the paused time, not 0 | S04 | | ◐ |
+| SW8 | Reset returns to idle and clears laps | S04→S01 | | ◐ |
+| SW9 | Lap adds "LAP 01" with split = total | S03 | | ◐ |
+| SW10 | Laps in order, latest at the bottom, splits add up to the total | S03 | | ◐ |
+| SW11 | Laps stay listed after pause | S04 | | ◐ |
+| SW12 | 50 laps: latest shown, no errors | S03 | | ◐ |
+| SW13 | Keeps counting on another tab; running dot shows there | — | slow | ◐ |
+| SW14 | Accuracy: 3 s real time = 3 s ±0.3 s on the display | S02 | slow | ◐ |
+| SW15 | Running stopwatch keeps running after an app restart | — | slow | ◐ |
+| SW16 | Paused time and laps are restored after a restart | — | | ◐ |
+| SW17 | Space starts and pauses (keyboard shortcut) | — | | ◐ |
+| SW18 | 10 fast start/pause rounds cause no errors | — | | ◐ |
+| SW19 | Over 1 hour: hours shown in full brightness | S05 | manual* |  |
+| SW20 | Reboot resets the stopwatch to 0 (by design, boot id) | — | manual | |
 
 ## TM — Timer (Phase 2)
 
