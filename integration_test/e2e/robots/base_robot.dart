@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mechanix_clock/features/alarm/presentation/widgets/time_picker_column.dart';
 
 import '../helpers/waits.dart';
 
@@ -37,6 +38,25 @@ abstract class BaseRobot {
     _expectOne(finder);
     await tester.tap(finder);
     await tester.pumpUntil(done, what: what);
+  }
+
+  /// Turns a wheel (the app's PickerColumn, used by the alarm and timer
+  /// pickers) to [target], the short way round, one item per drag. One item
+  /// at a time is slower but never flings past the target.
+  Future<void> turnWheelTo(Finder wheel, int target) async {
+    PickerColumn read() => tester.widget<PickerColumn>(wheel);
+    final first = read().isHour ? 1 : 0; // hour wheels show 1..12
+    final count = read().itemCount;
+    final itemHeight = (read().selectedTextStyle?.fontSize ?? 80) + 2;
+
+    var steps = (target - first) - (read().initialValue - first);
+    if (steps > count ~/ 2) steps -= count;
+    if (steps < -count ~/ 2) steps += count;
+    for (var i = 0; i < steps.abs(); i++) {
+      await tester.drag(wheel, Offset(0, steps > 0 ? -itemHeight : itemHeight));
+      await tester.settle(); // let the wheel snap
+    }
+    expect(read().initialValue, target, reason: 'Wheel should show $target');
   }
 
   /// Swipe a list row left to reveal its delete action

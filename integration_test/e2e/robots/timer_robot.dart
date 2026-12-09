@@ -105,34 +105,18 @@ class TimerRobot extends BaseRobot {
   // Actions
   // ===========================================================================
 
-  /// Turns the picker wheels to [target] (max 23:59:59), one step at a time.
+  /// Turns the picker wheels to [target] (max 23:59:59).
   Future<void> setPicker(Duration target) async {
+    await _reveal(setupPicker);
     final wanted = [
       target.inHours,
       target.inMinutes.remainder(60),
       target.inSeconds.remainder(60),
     ];
-    const sizes = [24, 60, 60];
-    await _reveal(setupPicker);
     for (var i = 0; i < 3; i++) {
-      var steps = wanted[i] - _pickerValues[i];
-      // The wheels loop, so go the short way round.
-      if (steps > sizes[i] ~/ 2) steps -= sizes[i];
-      if (steps < -sizes[i] ~/ 2) steps += sizes[i];
-      for (var s = 0; s < steps.abs(); s++) {
-        await _turnWheel(i, up: steps > 0);
-      }
+      await turnWheelTo(_pickerColumns.at(i), wanted[i]);
     }
     expect(pickerValue, target, reason: 'Picker should show $target');
-  }
-
-  /// One wheel step: drag by one item height (up = next value).
-  Future<void> _turnWheel(int index, {required bool up}) async {
-    final column = _pickerColumns.at(index);
-    final widget = tester.widget<PickerColumn>(column);
-    final itemHeight = (widget.selectedTextStyle?.fontSize ?? 80) + 2;
-    await tester.drag(column, Offset(0, up ? -itemHeight : itemHeight));
-    await tester.settle(); // let the wheel snap
   }
 
   /// × on the setup screen: picker back to 00:00:00.

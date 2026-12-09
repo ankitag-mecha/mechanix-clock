@@ -11,13 +11,15 @@ integration_test/
     │   ├── smoke_test.dart    # phase 0: launch, tabs, default screens
     │   ├── stopwatch_test.dart # phase 1: controls, laps, timing, restore
     │   ├── timer_test.dart    # phase 2: presets, run/pause, finish, restore
-    │   └── world_clock_test.dart # phase 3: add, search, times, delete
+    │   ├── world_clock_test.dart # phase 3: add, search, times, delete
+    │   └── alarm_test.dart    # phase 4: create, options, edit, toggle, delete
     ├── robots/                # HOW to use a screen: finders, taps, checks
-    │   ├── base_robot.dart    # shared tap / swipe / wait / error checks
+    │   ├── base_robot.dart    # shared tap / swipe / wheel / error checks
     │   ├── app_robot.dart     # launch, relaunch, bottom-tab navigation
     │   ├── stopwatch_robot.dart # stopwatch buttons, display, laps
     │   ├── timer_robot.dart   # timer picker, presets, countdown rows
-    │   └── world_clock_robot.dart # city list, add sheet, search
+    │   ├── world_clock_robot.dart # city list, add sheet, search
+    │   └── alarm_robot.dart   # alarm list, editor, repeat/sound/snooze pages
     └── helpers/               # plumbing used by robots and tests, no screen knowledge
         ├── test_app.dart      # binding, tags, failed-test list, resetAppData()
         ├── selectors.dart     # tab icons, titles, texts (single source of truth)
@@ -31,11 +33,12 @@ integration_test/
 `dart_test.yaml` (tag declarations) stays at the package root, next to
 `pubspec.yaml`.
 
-Planned for phase 4: `robots/alarm_robot.dart` and `features/alarm_test.dart`.
+Planned for phase 5: `features/non_functional_test.dart` (touch targets,
+on-screen layout, launch time, soak).
 
 ## Before you run
 
-Timer (and later alarm) tests need **mxclockd** running in another terminal
+Timer and alarm tests need **mxclockd** running in another terminal
 (`RUST_LOG=info ./target/release/mxclockd`). Each test empties it first, so
 **alarms you set by hand on this PC are deleted** by any test run.
 

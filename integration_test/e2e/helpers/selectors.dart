@@ -27,6 +27,12 @@ enum ClockTab {
 abstract final class Texts {
   // Alarm: empty list (l10n.no_alarms)
   static const noAlarms = 'NO ALARMS';
+  // Alarm: snackbars and messages (l10n)
+  static const alarmSetForPrefix = 'Alarm set for'; // "... from now"
+  static const alarmAlreadyExists = 'An alarm already exists for this time';
+  static const alarmLabelTooLong = 'Label can be at most 40 characters';
+  static const deleteAlarmQuestion = 'Delete alarm?';
+  static const enterLabel = 'Enter label';
   // World clock: empty state (l10n.no_world_clocks, tap_to_add_cities)
   static const noClocks = 'No world clocks added yet';
   static const tapToAddCities = 'Tap + to add cities around the world.';
@@ -72,4 +78,43 @@ abstract final class WorldClockKeys {
   static Key cityTile(String city) =>
       Key('add_city_tile_${city.replaceAll(' ', '_')}');
   static Key delete(String clockId) => Key('delete_clock_$clockId');
+}
+
+/// Keys already in the app (alarm list, editor and its sub-screens).
+abstract final class AlarmKeys {
+  // List
+  static const add = Key('add_alarm_button');
+  static const list = Key('alarm_item_tap');
+  static Key listDelete(String id) => Key('alarm_list_delete_button_$id');
+  static Key rowLabel(String id) => Key('alarm_label_$id');
+  // Delete confirmation sheet
+  static const confirmDelete = Key('delete_alarm_delete_button');
+  static const cancelDelete = Key('delete_alarm_cancel_button');
+  // Editor
+  static const save = Key('save_alarm_button');
+  static const delete = Key('delete_alarm_button');
+  static const am = Key('am_segment');
+  static const pm = Key('pm_segment');
+  static const labelRow = Key('option_label');
+  static const labelValue = Key('alarm_label_value');
+  static const repeatRow = Key('option_repeat');
+  static const soundRow = Key('option_sound');
+  static const snoozeRow = Key('snooze_switch');
+  static const snoozeDurationRow = Key('option_snooze_duration');
+  // Label sheet
+  static const labelField = Key('alarm_label_field');
+  static const labelSave = Key('label_sheet_save');
+  static const labelBack = Key('label_sheet_back');
+  // Repeat screen (days: 0 = Sunday ... 6 = Saturday)
+  static const repeatOnce = Key('option_repeat_once');
+  static const repeatDaily = Key('option_repeat_daily');
+  static const repeatCustom = Key('option_repeat_custom');
+  static Key repeatDay(int day) => Key('day_$day');
+  static const repeatDone = Key('repeat_done_button');
+  // Sound screen (ids: digital_beeps, bedside_alarm, music_box, morning_melody)
+  static Key sound(String id) => Key('sound_$id');
+  static const soundDone = Key('sound_done_button');
+  // Snooze duration screen (1, 5, 10, 15, 20, 30)
+  static Key snoozeMinutes(int m) => Key('snooze_duration_$m');
+  static const snoozeDone = Key('snooze_duration_done_button');
 }

@@ -1,5 +1,8 @@
 import 'package:mechanix_clock/core/services/clockd_client.dart';
 
+export 'package:mechanix_clock/core/services/clockd_client.dart'
+    show ClockdAlarm;
+
 /// Direct access to mxclockd, the service that stores, schedules and rings
 /// alarms and timers (the app only shows them). Uses the app's own D-Bus
 /// client, so tests talk to the daemon exactly like the app does.
@@ -22,6 +25,17 @@ abstract final class Clockd {
           await c.removeAlarm(alarm.id);
         }
       });
+
+  /// Every alarm mxclockd has, as it stores them: 24-hour time, days as a
+  /// bitmask (bit 0 = Monday … bit 6 = Sunday; 0 = once).
+  static Future<List<ClockdAlarm>> alarms() async {
+    final client = ClockdClient();
+    try {
+      return await client.listAlarms();
+    } finally {
+      await client.dispose();
+    }
+  }
 
   /// Timers mxclockd is counting down right now.
   static Future<int> runningTimerCount() async {

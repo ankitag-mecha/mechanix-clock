@@ -153,7 +153,7 @@ File: `features/world_clock_test.dart`.
 | WC14 | Swipe left + delete removes the city (no confirmation) | W04→W05 | | ☑ |
 | WC15 | Deleting the last city shows the empty state again | W05→W01 | | ☑ |
 | WC16 | Cities survive a restart in the same order; deleted stay deleted | — | | ☑ |
-| WC17 | 10 cities: the list scrolls, no errors | W03 | | ◐ |
+| WC17 | 10 cities: the list scrolls, no errors | W03 | | ☑ |
 | WC18 | Cities with daylight saving (London, New York) show the right time | — | manual | |
 
 **Differences from the design (questions for the team):**
@@ -163,30 +163,49 @@ File: `features/world_clock_test.dart`.
 
 ## AL — Alarm (Phase 4)
 
-| ID | Test | Frame | Tags |
-|---|---|---|---|
-| AL1 | Empty state "No alarms yet" | C01 | clean-state |
-| AL2 | "+" opens New alarm with defaults (Repeat Daily, Radar, 10 min snooze, Vibrate on) | C07 | assumption |
-| AL3 | Set 07:10 AM on the picker and save; it appears in the list | C07→C03 | |
-| AL4 | PM time is saved and shown correctly | C07 | |
-| AL5 | List is sorted by time | C03 | assumption |
-| AL6 | Toggle off/on changes the switch; off rows are dimmed | C03 | |
-| AL7 | Repeat Mon–Fri shows "Weekdays" | C08→C04 | |
-| AL8 | Repeat Sat + Sun shows "Weekends" | C08 | |
-| AL9 | Repeat all 7 days shows "Daily" | C08 | |
-| AL10 | Repeat Mon, Wed, Fri shows "Mon, Wed, Fri" | C08→C03 | |
-| AL11 | Repeat "Once" shows no day label | C08 | assumption |
-| AL12 | Back from Repeat keeps the selection | C08 | |
-| AL13 | Alarm sound: choose another sound, row shows its name | C09 | |
-| AL14 | Snooze duration can be changed | C07 | assumption (no frame yet) |
-| AL15 | Vibrate toggle is saved | C07 | |
-| AL16 | Tapping an alarm opens it with its values; edits are saved | C07 | |
-| AL17 | Trash in the editor deletes the alarm | C07 | |
-| AL18 | Swipe left shows delete; trash removes it with no confirmation | C04-S1→C04 | |
-| AL19 | Leaving New alarm without ✓ creates nothing | C07 | assumption |
-| AL20 | Two alarms at the same time are allowed | C03 | assumption |
-| AL21 | Alarm set for now + 1 min rings in the app | — | slow, assumption (no frame yet) |
-| AL22 | 20 alarms: list scrolls, no overflow | C03 | |
+How it works today: the list is sorted by time of day; each row shows the
+time, an optional label, Once / Daily / day bubbles and an on/off switch;
+swipe left + confirm to delete. The editor has hour/minute wheels + AM/PM,
+Label (max 40), Repeat (Once, Daily, Custom days), Sound (4), Snooze on/off
+and Snooze duration (1–30 min); ✓ is greyed out until something changes.
+One alarm per time: a second alarm at the same time, or switching one on
+while another at that time is on, is refused. Stored and rung by mxclockd,
+so tests also check what mxclockd stored. **Needs mxclockd running.**
+File: `features/alarm_test.dart`.
+
+| ID | Test | Frame | Tags | Status |
+|---|---|---|---|---|
+| AL1 | Fresh install: "NO ALARMS" | C01 | clean-state | ◐ |
+| AL2 | + opens a new alarm: Once, Digital beeps, snooze 10 min, no label | C07 | | ◐ |
+| AL3 | Saving: list row, "Alarm set for … from now", stored in mxclockd | C07→C03 | | ◐ |
+| AL4 | A PM time is saved as PM (19:10 in mxclockd) | C07 | | ◐ |
+| AL5 | Alarms are listed by time of day (12 AM first) | C03 | | ◐ |
+| AL6 | Back without saving creates nothing | C07 | | ◐ |
+| AL7 | A second alarm at the same time is refused | C07 | | ◐ |
+| AL8 | Repeat Mon–Fri: day bubbles in the list, weekdays in mxclockd | C08→C04 | | ◐ |
+| AL9 | Repeat every day shows "Daily" | C08 | | ◐ |
+| AL10 | Repeat Sat + Sun is kept as those two days | C08 | | ◐ |
+| AL11 | A label shows under the time and is stored | C07 | | ◐ |
+| AL12 | A label over 40 characters is refused | — | | ◐ |
+| AL13 | Sound: Music box is shown, stored, kept when reopened | C09 | | ◐ |
+| AL14 | Snooze duration 5 min is shown and stored | C07 | | ◐ |
+| AL15 | Snooze off is stored; its duration can't be changed | C07 | | ◐ |
+| AL16 | Editing changes the alarm, not adds one | C07 | | ◐ |
+| AL17 | Save is greyed out until something changes | C07 | | ◐ |
+| AL18 | The switch turns an alarm off and on (also in mxclockd) | C03 | | ◐ |
+| AL19 | Can't switch an alarm on while another at the same time is on | C03 | | ◐ |
+| AL20 | Delete from the list asks first; Cancel keeps it, Delete removes it | C04-S1 | | ◐ |
+| AL21 | Delete from the editor removes the alarm | C07 | | ◐ |
+| AL22 | Alarms come back after an app restart, with their settings | — | | ◐ |
+| AL23 | An alarm set for 1 minute ahead rings (notification + sound) | — | manual | |
+| AL24 | Snooze and Dismiss on the ringing notification | — | manual | |
+| AL25 | mxclockd stopped: "alarms unavailable" message with Retry | — | manual | |
+
+**Differences from the design (questions for the team):**
+- Design C04-S1 deletes with no confirmation; the app asks "Delete alarm?".
+- Design C08 has Repeat as one list (Once, Daily, Mon…Sun); the app has
+  Once / Daily / Custom with day bubbles.
+- Design sound names (Radar, Beacon, …) differ from the app's 4 sounds.
 
 ## PS — Persistence (Phase 5)
 
