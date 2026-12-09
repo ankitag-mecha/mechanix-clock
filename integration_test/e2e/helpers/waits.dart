@@ -11,6 +11,17 @@ import 'package:flutter_test/flutter_test.dart';
 /// device (IntegrationTestWidgetsFlutterBinding). They would hang in plain
 /// `flutter test` widget tests that use fake async.
 extension Waits on WidgetTester {
+  /// One frame.
+  ///
+  /// This used to race pump() against a timeout and throw "No new frame" when
+  /// the window was throttled. That was a mistake: throwing while a pump() is
+  /// still in flight leaves the test binding expecting a frame, which corrupts
+  /// every test after it (`!inTest` / `!_expectingFrame` assertions). So it is
+  /// a plain pump() again. Keep the test window visible and the screen
+  /// unlocked so frames keep coming; a fully frozen window still stalls a run,
+  /// which you stop with Ctrl+C and re-run — far better than a poisoned run.
+  Future<void> frame() => pump();
+
   /// Lets [duration] of real time pass while rendering frames.
   Future<void> pumpFor(
     Duration duration, {
@@ -19,7 +30,7 @@ extension Waits on WidgetTester {
     final clock = Stopwatch()..start();
     while (clock.elapsed < duration) {
       await Future<void>.delayed(step);
-      await pump();
+      await frame();
     }
   }
 
@@ -32,7 +43,7 @@ extension Waits on WidgetTester {
   Future<bool> settle({Duration max = const Duration(seconds: 3)}) async {
     final clock = Stopwatch()..start();
     while (clock.elapsed < max) {
-      await pump();
+      await frame();
       if (!binding.hasScheduledFrame) return true;
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
@@ -54,7 +65,7 @@ extension Waits on WidgetTester {
   }) async {
     final clock = Stopwatch()..start();
     while (clock.elapsed < timeout) {
-      await pump();
+      await frame();
       if (condition()) return;
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }

@@ -37,6 +37,30 @@ abstract final class Clockd {
     }
   }
 
+  /// Adds [count] alarms straight to mxclockd (no UI), [step] minutes
+  /// apart from [first]. Much faster than the editor for big lists.
+  /// Returns false if mxclockd isn't running.
+  static Future<bool> addAlarms(
+    int count, {
+    required DateTime first,
+    Duration step = const Duration(minutes: 7),
+  }) =>
+      _ok((c) async {
+        for (var i = 0; i < count; i++) {
+          final t = first.add(step * i);
+          await c.addAlarm(
+            label: 'Load $i',
+            hour: t.hour,
+            minute: t.minute,
+            days: 0,
+            sound: '',
+            ringMinutes: 5,
+            snoozeEnabled: true,
+            snoozeMinutes: 10,
+          );
+        }
+      });
+
   /// Timers mxclockd is counting down right now.
   static Future<int> runningTimerCount() async {
     final client = ClockdClient();

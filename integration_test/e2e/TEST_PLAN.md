@@ -40,7 +40,7 @@ test covers, and expected texts follow the code until that UI lands.
 | 2 | Timer | Adds pickers, sound page and the ringing state |
 | 3 | World clock | Adds search, swipe-to-delete and system time |
 | 4 | Alarm | Most complex: pickers, repeat rules, sound, toggles, storage |
-| 5 | Persistence, non-functional, soak | Cross-cutting; needs the feature robots |
+| 5 | Non-functional: tap targets, layout, speed, soak | Cross-cutting; needs the feature robots |
 
 ---
 
@@ -175,28 +175,28 @@ File: `features/alarm_test.dart`.
 
 | ID | Test | Frame | Tags | Status |
 |---|---|---|---|---|
-| AL1 | Fresh install: "NO ALARMS" | C01 | clean-state | ◐ |
-| AL2 | + opens a new alarm: Once, Digital beeps, snooze 10 min, no label | C07 | | ◐ |
-| AL3 | Saving: list row, "Alarm set for … from now", stored in mxclockd | C07→C03 | | ◐ |
-| AL4 | A PM time is saved as PM (19:10 in mxclockd) | C07 | | ◐ |
-| AL5 | Alarms are listed by time of day (12 AM first) | C03 | | ◐ |
-| AL6 | Back without saving creates nothing | C07 | | ◐ |
-| AL7 | A second alarm at the same time is refused | C07 | | ◐ |
-| AL8 | Repeat Mon–Fri: day bubbles in the list, weekdays in mxclockd | C08→C04 | | ◐ |
-| AL9 | Repeat every day shows "Daily" | C08 | | ◐ |
-| AL10 | Repeat Sat + Sun is kept as those two days | C08 | | ◐ |
-| AL11 | A label shows under the time and is stored | C07 | | ◐ |
-| AL12 | A label over 40 characters is refused | — | | ◐ |
-| AL13 | Sound: Music box is shown, stored, kept when reopened | C09 | | ◐ |
-| AL14 | Snooze duration 5 min is shown and stored | C07 | | ◐ |
-| AL15 | Snooze off is stored; its duration can't be changed | C07 | | ◐ |
-| AL16 | Editing changes the alarm, not adds one | C07 | | ◐ |
-| AL17 | Save is greyed out until something changes | C07 | | ◐ |
-| AL18 | The switch turns an alarm off and on (also in mxclockd) | C03 | | ◐ |
-| AL19 | Can't switch an alarm on while another at the same time is on | C03 | | ◐ |
-| AL20 | Delete from the list asks first; Cancel keeps it, Delete removes it | C04-S1 | | ◐ |
-| AL21 | Delete from the editor removes the alarm | C07 | | ◐ |
-| AL22 | Alarms come back after an app restart, with their settings | — | | ◐ |
+| AL1 | Fresh install: "NO ALARMS" | C01 | clean-state | ☑ |
+| AL2 | + opens a new alarm: Once, Digital beeps, snooze 10 min, no label | C07 | | ☑ |
+| AL3 | Saving: list row, "Alarm set for … from now", stored in mxclockd | C07→C03 | | ☑ |
+| AL4 | A PM time is saved as PM (19:10 in mxclockd) | C07 | | ☑ |
+| AL5 | Alarms are listed by time of day (12 AM first) | C03 | | ☑ |
+| AL6 | Back without saving creates nothing | C07 | | ☑ |
+| AL7 | A second alarm at the same time is refused | C07 | | ☑ |
+| AL8 | Repeat Mon–Fri: day bubbles in the list, weekdays in mxclockd | C08→C04 | | ☑ |
+| AL9 | Repeat every day shows "Daily" | C08 | | ☑ |
+| AL10 | Repeat Sat + Sun is kept as those two days | C08 | | ☑ |
+| AL11 | A label shows under the time and is stored | C07 | | ☑ |
+| AL12 | A label over 40 characters is refused | — | | ☑ |
+| AL13 | Sound: Music box is shown, stored, kept when reopened | C09 | | ☑ |
+| AL14 | Snooze duration 5 min is shown and stored | C07 | | ☑ |
+| AL15 | Snooze off is stored; its duration can't be changed | C07 | | ☑ |
+| AL16 | Editing changes the alarm, not adds one | C07 | | ☑ |
+| AL17 | Save is greyed out until something changes | C07 | | ☑ |
+| AL18 | The switch turns an alarm off and on (also in mxclockd) | C03 | | ☑ |
+| AL19 | Can't switch an alarm on while another at the same time is on | C03 | | ☑ |
+| AL20 | Delete from the list asks first; Cancel keeps it, Delete removes it | C04-S1 | | ☑ |
+| AL21 | Delete from the editor removes the alarm | C07 | | ☑ |
+| AL22 | Alarms come back after an app restart, with their settings | — | | ☑ |
 | AL23 | An alarm set for 1 minute ahead rings (notification + sound) | — | manual | |
 | AL24 | Snooze and Dismiss on the ringing notification | — | manual | |
 | AL25 | mxclockd stopped: "alarms unavailable" message with Retry | — | manual | |
@@ -207,27 +207,39 @@ File: `features/alarm_test.dart`.
   Once / Daily / Custom with day bubbles.
 - Design sound names (Radar, Beacon, …) differ from the app's 4 sounds.
 
-## PS — Persistence (Phase 5)
+## PS — Persistence (covered in each feature)
 
-| ID | Test | Tags |
-|---|---|---|
-| PS1 | Alarms (time, repeat, sound, on/off) survive an app restart | |
-| PS2 | World clocks survive a restart, in the same order | |
-| PS3 | Custom timers and the chosen timer sound survive a restart | assumption |
-| PS4 | Alarm sound and timer sound are set separately | |
+Restart tests live with their feature (they use `AppRobot.relaunch()`):
+stopwatch SW15–SW16, timer TM12 + TM14–TM15, world clock WC16, alarms AL22,
+last tab N3 + SW15. The app has no timer sound setting today, so the old
+"timer sound" item was dropped.
 
 ## U / PF — Non-functional (Phase 5)
 
-| ID | Test | Tags |
-|---|---|---|
-| U1 | Every control has a tap area of at least 48×48 dp (design spec) | |
-| U2 | Every control fits on screen (540×590) | |
-| U3 | Text meets 4.5:1 contrast | assumption (eLinux support) |
-| U4 | Sub-pages (Repeat, Sound, Add clock, Add timer) open and close with one tap each | |
-| PF1 | Launch settles within 2 s | |
-| PF2 | Tab switch renders within 100 ms | |
-| PF3 | Stopwatch keeps updating with no dropped seconds over 30 s | slow |
-| PF4 | Soak: 300 random tab switches and start/stop/lap actions, no errors | slow |
+Usability checks hold anywhere. Speed limits (`Limits` in
+`features/non_functional_test.dart`) are set for a development PC;
+**re-measure and adjust them on the Mecha Comet**.
+
+| ID | Test | Tags | Status |
+|---|---|---|---|
+| U1 | Every tappable control is at least 48×48 dp (all four tabs) | assumption | ⚠ Num Lock glitch on elinux |
+| U2 | The alarm editor's controls are at least 48×48 dp | assumption | ✗ finding: Alarm time 26dp, AM/PM 45dp |
+| U3 | Main controls are fully on screen | | ☑ |
+| U4 | Text meets the 4.5:1 contrast guideline (all tabs) | assumption | ◐ |
+| U5 | Every tappable control has a label for screen readers | assumption | ◐ |
+| PF1 | Launch is ready within 2 s | | ◐ |
+| PF2 | A tab switch shows within 100 ms (median of 8) | | ◐ |
+| PF3 | The running stopwatch redraws ≥ 20×/s and never goes backwards | | ◐ |
+| PF4 | Saving an alarm is confirmed within 1.5 s | | ◐ |
+| PF5 | 20 alarms: list loads, scrolls to the last, no errors | | ◐ |
+| PF6 | Soak: 300 mixed actions across tabs cause no errors | slow | ◐ |
+
+**Findings for the team (from Phase 5):**
+- **Tap targets below 48×48 dp** in the alarm editor: the "Alarm time" row is
+  ~26 dp tall and the AM/PM buttons ~45 dp (U2). Accessibility guideline is
+  48×48. Likely other icon buttons too (see U1 when it can run).
+- U1 can abort on flutter-elinux because of a Num Lock key-state assertion in
+  the framework; run with Num Lock off, or check tap targets on the Comet.
 
 ## Manual / outside `integration_test`
 

@@ -31,11 +31,12 @@ class AppRobot extends BaseRobot {
   // Actions
   // ===========================================================================
 
-  /// Boots the app from fresh data.
+  /// Boots the app from fresh data ([clean] = false: keep the data, e.g.
+  /// when a test cleared it already and only wants to time the launch).
   /// TODO: switch to `tester.pumpWidget(const RootWidget())` so state can't
   /// leak between tests via main() (same note as the calculator suite).
-  Future<void> launch() async {
-    await resetAppData();
+  Future<void> launch({bool clean = true}) async {
+    if (clean) await resetAppData();
     app.main();
     await tester.pumpUntilFound(navBar); // first screen is up
     await tester.settle();

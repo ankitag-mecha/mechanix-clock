@@ -12,7 +12,8 @@ integration_test/
     │   ├── stopwatch_test.dart # phase 1: controls, laps, timing, restore
     │   ├── timer_test.dart    # phase 2: presets, run/pause, finish, restore
     │   ├── world_clock_test.dart # phase 3: add, search, times, delete
-    │   └── alarm_test.dart    # phase 4: create, options, edit, toggle, delete
+    │   ├── alarm_test.dart    # phase 4: create, options, edit, toggle, delete
+    │   └── non_functional_test.dart # phase 5: tap targets, layout, speed, soak
     ├── robots/                # HOW to use a screen: finders, taps, checks
     │   ├── base_robot.dart    # shared tap / swipe / wheel / error checks
     │   ├── app_robot.dart     # launch, relaunch, bottom-tab navigation
@@ -33,8 +34,8 @@ integration_test/
 `dart_test.yaml` (tag declarations) stays at the package root, next to
 `pubspec.yaml`.
 
-Planned for phase 5: `features/non_functional_test.dart` (touch targets,
-on-screen layout, launch time, soak).
+All planned phases are in. Next: run on the Mecha Comet and retune the
+speed limits in `features/non_functional_test.dart` (`Limits`).
 
 ## Before you run
 
@@ -42,8 +43,9 @@ Timer and alarm tests need **mxclockd** running in another terminal
 (`RUST_LOG=info ./target/release/mxclockd`). Each test empties it first, so
 **alarms you set by hand on this PC are deleted** by any test run.
 
-Keep the screen on and the lid open. When the PC locks or sleeps, the app
-stops drawing frames and every test stalls (one run took 90 min instead of 2).
+Keep the screen on, the lid open and **the test window visible** (not
+minimised, fully covered or on another workspace). Otherwise the window gets
+no new frames and tests stall; they now fail after 10 s with "No new frame".
 To block lock and sleep for the length of a run only:
 
 ```bash

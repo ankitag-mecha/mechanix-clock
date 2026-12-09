@@ -5,7 +5,7 @@ import 'features/stopwatch_test.dart' as stopwatch;
 import 'features/timer_test.dart' as timer; // needs mxclockd
 import 'features/world_clock_test.dart' as world;
 import 'features/alarm_test.dart' as alarm; // needs mxclockd
-// import 'features/non_functional_test.dart' as nf;     // phase 5
+import 'features/non_functional_test.dart' as nf;
 
 void main() {
   smoke.main();
@@ -13,4 +13,5 @@ void main() {
   timer.main();
   world.main();
   alarm.main();
+  nf.main();
 }
