@@ -1,6 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mechanix_clock/main.dart' as app; // use the name from pubspec.yaml
+import 'package:mechanix_clock/core/services/clockd_client.dart';
+import 'package:mechanix_clock/core/utils/system_alarm_service.dart';
+import 'package:mechanix_clock/features/alarm/data/repository/alarm_repository.dart';
+import 'package:mechanix_clock/features/timer/data/repository/timer_repository.dart';
+import 'package:mechanix_clock/features/world_clock/data/repository/world_clock_repository.dart';
+import 'package:mechanix_clock/main.dart' show MechanixClockApp;
+import 'package:timezone/data/latest_10y.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 import 'package:widgets/widgets.dart' show MechanixNavigationBar;
 
 import '../helpers/finders.dart';
@@ -13,6 +20,14 @@ import 'base_robot.dart';
 /// Feature robots (StopwatchRobot, TimerRobot, ...) handle each screen.
 class AppRobot extends BaseRobot {
   AppRobot(super.tester);
+
+  /// The D-Bus client the current app instance is using. Owned by the test,
+  /// so it can be disposed — the app's own main() never disposes it, which
+  /// across ~90 tests piles up connections and stale AlarmsChanged handlers.
+  ClockdClient? _clockd;
+
+  // Timezone data only needs loading once per process.
+  static bool _tzReady = false;
 
   // ===========================================================================
   // Finders
@@ -33,11 +48,9 @@ class AppRobot extends BaseRobot {
 
   /// Boots the app from fresh data ([clean] = false: keep the data, e.g.
   /// when a test cleared it already and only wants to time the launch).
-  /// TODO: switch to `tester.pumpWidget(const RootWidget())` so state can't
-  /// leak between tests via main() (same note as the calculator suite).
   Future<void> launch({bool clean = true}) async {
     if (clean) await resetAppData();
-    app.main();
+    await _pumpApp();
     await tester.pumpUntilFound(navBar); // first screen is up
     await tester.settle();
   }
@@ -45,14 +58,51 @@ class AppRobot extends BaseRobot {
   /// Restarts the app WITHOUT clearing data, to test what it restores
   /// (last tab, a running stopwatch, ...).
   ///
-  /// The old app is removed first. Calling main() while it is still on screen
-  /// would reuse its widgets (same root widget type), keeping every bloc's
-  /// in-memory state, so nothing would really be restored from storage.
+  /// The old app is removed and its client disposed first. Keeping the old
+  /// widget tree would reuse its blocs' in-memory state, so nothing would
+  /// really be restored from storage.
   /// Uses pump, not settle: a restored running stopwatch never settles.
   Future<void> relaunch() async {
     await tester.pumpWidget(const SizedBox.shrink()); // "close" the app
-    app.main();
+    await _disposeClient();
+    await _pumpApp();
     await tester.pumpFor(const Duration(seconds: 1));
+  }
+
+  /// Builds the app in-test with test-owned repositories over a single
+  /// ClockdClient that is disposed at the end of the test (addTearDown) and
+  /// before any relaunch. This mirrors main() without leaking the client.
+  Future<void> _pumpApp() async {
+    await _disposeClient(); // never run two clients at once
+
+    if (!_tzReady) {
+      tz_data.initializeTimeZones();
+      _tzReady = true;
+    }
+
+    final clockd = ClockdClient()..start();
+    _clockd = clockd;
+    addTearDown(_disposeClient); // dispose even if the test throws
+
+    final systemAlarmService = SystemAlarmService(client: clockd);
+    try {
+      tz.setLocalLocation(tz.getLocation(systemAlarmService.getTimezoneSync()));
+    } catch (_) {
+      tz.setLocalLocation(tz.UTC);
+    }
+
+    await tester.pumpWidget(MechanixClockApp(
+      repository: AlarmRepository(client: clockd),
+      timerRepository: TimerRepository(),
+      worldClockRepository: WorldClockRepository(),
+      systemAlarmService: systemAlarmService,
+    ));
+  }
+
+  Future<void> _disposeClient() async {
+    final client = _clockd;
+    _clockd = null;
+    if (client != null) await client.dispose();
   }
 
   /// Opens [tab]. Uses pump, not settle: a running stopwatch / timer on any

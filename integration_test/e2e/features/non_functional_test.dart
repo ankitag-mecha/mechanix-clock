@@ -141,7 +141,7 @@ void main() {
   // ===========================================================================
   group('Performance', () {
     testWidgets('[PF1] Launch is ready within ${Limits.launchMs} ms',
-        (tester) async {
+        tags: perf, (tester) async {
       // From main() to the first screen settled; not a cold device boot.
       app = AppRobot(tester);
       await resetAppData();
@@ -151,7 +151,7 @@ void main() {
     });
 
     testWidgets('[PF2] A tab switch shows within ${Limits.tabSwitchMs} ms '
-        '(median of 8)', (tester) async {
+        '(median of 8)', tags: perf, (tester) async {
       await start(tester);
       final order = [
         ClockTab.stopwatch, ClockTab.worldClock, ClockTab.timer, ClockTab.alarm,
@@ -176,7 +176,7 @@ void main() {
     });
 
     testWidgets('[PF3] The running stopwatch redraws smoothly and never '
-        'goes backwards', (tester) async {
+        'goes backwards', tags: perf, (tester) async {
       await start(tester);
       await app.openTab(ClockTab.stopwatch);
       final sw = StopwatchRobot(tester);
@@ -200,7 +200,7 @@ void main() {
     });
 
     testWidgets('[PF4] Saving an alarm is confirmed within '
-        '${Limits.alarmSaveMs} ms', (tester) async {
+        '${Limits.alarmSaveMs} ms', tags: perf, (tester) async {
       // ✓ tapped → "Alarm set for …" shown: editor close + mxclockd reply.
       await start(tester);
       final alarm = AlarmRobot(tester);
@@ -216,7 +216,7 @@ void main() {
     });
 
     testWidgets('[PF5] 20 alarms: the list loads, scrolls to the last one, '
-        'no errors', (tester) async {
+        'no errors', tags: perf, (tester) async {
       await start(tester);
       // Six hours from now, 7 min apart: none of them rings during the run.
       final first = DateTime.now().add(const Duration(hours: 6));
@@ -238,7 +238,8 @@ void main() {
     });
 
     testWidgets('[PF6] Soak: 300 mixed actions across tabs cause no errors',
-        tags: slow, (tester) async {
+        tags: const [perf, slow], timeout: const Timeout(Duration(minutes: 5)),
+        (tester) async {
       // Same seed every run, so a failure can be replayed exactly.
       await start(tester);
       final random = Random(42);

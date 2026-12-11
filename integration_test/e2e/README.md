@@ -39,36 +39,47 @@ speed limits in `features/non_functional_test.dart` (`Limits`).
 
 ## Before you run
 
-Timer and alarm tests need **mxclockd** running in another terminal
-(`RUST_LOG=info ./target/release/mxclockd`). Each test empties it first, so
-**alarms you set by hand on this PC are deleted** by any test run.
+Timer and alarm tests need **mxclockd**, and every test clears all alarms and
+timers before it runs. That is destructive, so it is gated two ways:
 
-Keep the screen on, the lid open and **the test window visible** (not
-minimised, fully covered or on another workspace). Otherwise the window gets
-no new frames and tests stall; they now fail after 10 s with "No new frame".
-To block lock and sleep for the length of a run only:
+- The tests refuse to run unless you pass `--dart-define=E2E_ALLOW_RESET=true`.
+  Without it, the first test fails with a message explaining why.
+- **Run against a private bus** so there is no real data to lose. `dbus-run-session`
+  gives the test its own session bus; start mxclockd on that same bus:
 
 ```bash
-gnome-session-inhibit --inhibit idle:suspend \
-  flutter-elinux test integration_test/e2e/all_test.dart -d elinux-wayland
+dbus-run-session -- sh -c '
+  RUST_LOG=info ~/mxclockd/target/release/mxclockd &
+  flutter-elinux test integration_test/e2e/all_test.dart -d elinux-wayland \
+    --dart-define=E2E_ALLOW_RESET=true --exclude-tags assumption,perf'
 ```
+
+That is the CI-safe form and it never touches your own alarms. If you instead
+run against your normal bus (mxclockd already running in another terminal, no
+`dbus-run-session`), the reset **will delete the alarms you set by hand** — only
+do that on a throwaway machine.
+
+Keep the screen on, the lid open and **the test window visible** (not
+minimised, fully covered or on another workspace). A hidden window stops
+getting frames and a test stalls; each test is bounded by a 2-minute timeout
+(`defaultTestTimeout`), so one stall fails that test instead of hanging the run,
+but the suite still needs a visible window to pass. To block lock and sleep for
+the length of a run, prefix the command with
+`gnome-session-inhibit --inhibit idle:suspend`.
 
 ## Run
 
+Single feature, for day-to-day work (seconds to a couple of minutes):
+
 ```bash
-# everything
-flutter test integration_test/e2e/all_test.dart -d <device-id>
-
-# one feature
-flutter test integration_test/e2e/features/smoke_test.dart -d <device-id>
-
-# confirmed behaviour only
-flutter test integration_test/e2e/all_test.dart -d <device-id> \
-  --exclude-tags assumption,clean-state
+flutter-elinux test integration_test/e2e/features/stopwatch_test.dart \
+  -d elinux-wayland --dart-define=E2E_ALLOW_RESET=true
 ```
 
-Use the same device or runner command as the calculator suite on Mecha Comet.
-The list of failed tests is printed at the end of each run.
+The full suite is the dbus-run-session command above. The default excludes
+`assumption` (documented findings, see TEST_PLAN.md) and `perf` (PC-tuned
+performance checks — run them explicitly with `--tags perf` once limits are
+measured on the Comet). Add `clean-state` to also skip fresh-install checks. The list of failed tests is printed at the end of each run.
 
 ## Rules
 

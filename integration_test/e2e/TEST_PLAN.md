@@ -227,12 +227,12 @@ Usability checks hold anywhere. Speed limits (`Limits` in
 | U3 | Main controls are fully on screen | | ☑ |
 | U4 | Text meets the 4.5:1 contrast guideline (all tabs) | assumption | ◐ |
 | U5 | Every tappable control has a label for screen readers | assumption | ◐ |
-| PF1 | Launch is ready within 2 s | | ◐ |
-| PF2 | A tab switch shows within 100 ms (median of 8) | | ◐ |
-| PF3 | The running stopwatch redraws ≥ 20×/s and never goes backwards | | ◐ |
-| PF4 | Saving an alarm is confirmed within 1.5 s | | ◐ |
-| PF5 | 20 alarms: list loads, scrolls to the last, no errors | | ◐ |
-| PF6 | Soak: 300 mixed actions across tabs cause no errors | slow | ◐ |
+| PF1 | Launch is ready within 2 s | perf | ☑ (218 ms) |
+| PF2 | A tab switch shows within 100 ms (median of 8) | perf | ☑ (23–36 ms) |
+| PF3 | Stopwatch redraws ≥ 20×/s, never backwards | perf | ⚠ 17×/s (harness-bound; see point 5) |
+| PF4 | Saving an alarm is confirmed within 1.5 s | perf | ☑ (375 ms) |
+| PF5 | 20 alarms: list loads, scrolls to the last, no errors | perf | ☑ |
+| PF6 | Soak: 300 mixed actions across tabs cause no errors | perf, slow | ☑ |
 
 **Findings for the team (from Phase 5):**
 - **Tap targets below 48×48 dp** in the alarm editor: the "Alarm time" row is
@@ -252,6 +252,37 @@ hand, or later with a device-level tool such as Patrol:
 - *SW14: over 1 hour (or automate it once the app takes an injectable clock)
 - 18 px vs 22 px text-size layouts (C03, W03b…): a good fit for golden tests
 
+## Review round 1 — fixes applied
+
+From the developer review of the first commit:
+
+1. **Destructive reset is now gated.** `resetAppData()` refuses to run without
+   `--dart-define=E2E_ALLOW_RESET=true`, and the README's main command runs the
+   suite inside `dbus-run-session` on a private bus, so a run never wipes real
+   alarms/timers. (Review point 1.)
+2. **The app's D-Bus client is disposed.** `AppRobot` builds the app with
+   `pumpWidget(MechanixClockApp(...))` over a test-owned `ClockdClient`, disposes
+   it in `addTearDown` and before every relaunch, and loads timezones once per
+   process — no more piled-up connections or stale `AlarmsChanged` handlers.
+   (Review point 2.)
+3. **Stalls are bounded, README matches code.** The old throwing frame-watchdog
+   is gone (`frame()` is a plain `pump()`); instead every test carries a
+   2-minute `defaultTestTimeout` (the soak test 5). README updated. (Point 3.)
+
+Still open from the review (next round):
+
+- **Point 4:** alarm tests use fixed wall-clock times; derive them from `now`
+  plus a safe margin so none can ring mid-run.
+- **Points 5–7 (the real device value):** replace the harness-frame counting in
+  PF2/PF3 with `binding.watchPerformance(...)` build/raster percentiles; add an
+  "idle schedules no frame" test per tab (catches the never-ending spinner the
+  suite currently only works around); record `ProcessInfo.currentRss` before/after
+  the soak and fail on growth.
+- ~~Point 8: tag the PF tests `perf` and exclude by default~~ **done** — PF1–PF6
+  are tagged `perf`; default runs exclude them. PF3 at 17 updates/s (limit 20,
+  PC-tuned) is why: that number counts harness frames, so it belongs in the
+  perf suite until point 5 reworks it with `watchPerformance` on the Comet.
+
 ## Testability requests for app developers
 
 These make the suite faster, stable and easier for contributors to extend:
@@ -260,5 +291,3 @@ These make the suite faster, stable and easier for contributors to extend:
    delete buttons (e.g. `Key('tab_alarm')`, `Key('alarm_row_0710')`).
 2. An injectable clock (e.g. the `clock` package) so tests can check
    over-1-hour formats, day rollover and alarm firing without waiting.
-3. A way to clear stored data in tests (wires up `resetAppData()`).
-4. A root widget that can be pumped directly instead of calling `main()`.
