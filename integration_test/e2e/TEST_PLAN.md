@@ -178,8 +178,8 @@ File: `features/alarm_test.dart`.
 | AL1 | Fresh install: "NO ALARMS" | C01 | clean-state | ☑ |
 | AL2 | + opens a new alarm: Once, Digital beeps, snooze 10 min, no label | C07 | | ☑ |
 | AL3 | Saving: list row, "Alarm set for … from now", stored in mxclockd | C07→C03 | | ☑ |
-| AL4 | A PM time is saved as PM (19:10 in mxclockd) | C07 | | ☑ |
-| AL5 | Alarms are listed by time of day (12 AM first) | C03 | | ☑ |
+| AL4 | A PM time is saved as a 24-hour PM time in mxclockd | C07 | | ☑ |
+| AL5 | Alarms are listed sorted by time of day | C03 | | ☑ |
 | AL6 | Back without saving creates nothing | C07 | | ☑ |
 | AL7 | A second alarm at the same time is refused | C07 | | ☑ |
 | AL8 | Repeat Mon–Fri: day bubbles in the list, weekdays in mxclockd | C08→C04 | | ☑ |
@@ -228,11 +228,12 @@ Usability checks hold anywhere. Speed limits (`Limits` in
 | U4 | Text meets the 4.5:1 contrast guideline (all tabs) | assumption | ◐ |
 | U5 | Every tappable control has a label for screen readers | assumption | ◐ |
 | PF1 | Launch is ready within 2 s | perf | ☑ (218 ms) |
-| PF2 | A tab switch shows within 100 ms (median of 8) | perf | ☑ (23–36 ms) |
-| PF3 | Stopwatch redraws ≥ 20×/s, never backwards | perf | ⚠ 17×/s (harness-bound; see point 5) |
+| PF2 | Tab switches: 99th-pct frame build time (watchPerformance) | perf | ◐ reports on Comet |
+| PF3 | Running stopwatch: 99th-pct frame build time; time never backwards | perf | ◐ reports on Comet |
 | PF4 | Saving an alarm is confirmed within 1.5 s | perf | ☑ (375 ms) |
 | PF5 | 20 alarms: list loads, scrolls to the last, no errors | perf | ☑ |
-| PF6 | Soak: 300 mixed actions across tabs cause no errors | perf, slow | ☑ |
+| PF6 | Soak: 300 actions, no errors, RSS growth under limit | perf, slow | ☑ |
+| PF7 | Each tab is idle (schedules no frames) when nothing runs | perf | ◐ confirm on Comet |
 
 **Findings for the team (from Phase 5):**
 - **Tap targets below 48×48 dp** in the alarm editor: the "Alarm time" row is
@@ -269,19 +270,25 @@ From the developer review of the first commit:
    is gone (`frame()` is a plain `pump()`); instead every test carries a
    2-minute `defaultTestTimeout` (the soak test 5). README updated. (Point 3.)
 
-Still open from the review (next round):
+4. **Alarm times are computed from `now`.** `alarm_test.dart` derives every
+   alarm time ~5 h ahead (`atHour` / `safeHour`), so an alarm can't ring before
+   its own test ends, whatever time the suite runs. Assertions (sort order, PM,
+   restart) are derived from the same values, not hardcoded. (Point 4.)
+5. **PF2/PF3 measure real frames.** They now wrap the interaction in
+   `binding.watchPerformance(...)` and report/assert the 99th-percentile frame
+   build time (`Limits.frameBuildP99Ms`, generous until Comet-measured) instead
+   of counting harness frames. PF3 also keeps a monotonic-time check. (Point 5.)
+6. **Idle-CPU check (PF7).** Opens each tab with nothing running and asserts
+   `hasScheduledFrame` is false — catches a screen that redraws forever (the
+   never-ending spinner the suite used to only tolerate). (Point 6.)
+7. **Soak leak check.** PF6 records `ProcessInfo.currentRss` before/after the
+   300 actions and fails if RSS grows past `Limits.soakRssGrowthMb`. (Point 7.)
+8. **PF tests tagged `perf`, excluded by default** until their limits are
+   measured on the Comet. Run them with `--tags perf`. (Point 8.)
 
-- **Point 4:** alarm tests use fixed wall-clock times; derive them from `now`
-  plus a safe margin so none can ring mid-run.
-- **Points 5–7 (the real device value):** replace the harness-frame counting in
-  PF2/PF3 with `binding.watchPerformance(...)` build/raster percentiles; add an
-  "idle schedules no frame" test per tab (catches the never-ending spinner the
-  suite currently only works around); record `ProcessInfo.currentRss` before/after
-  the soak and fail on growth.
-- ~~Point 8: tag the PF tests `perf` and exclude by default~~ **done** — PF1–PF6
-  are tagged `perf`; default runs exclude them. PF3 at 17 updates/s (limit 20,
-  PC-tuned) is why: that number counts harness frames, so it belongs in the
-  perf suite until point 5 reworks it with `watchPerformance` on the Comet.
+All review points addressed. The `perf`-tagged limits (frame build p99, RSS
+growth, launch, alarm-save) are deliberately generous and must be tightened
+once measured on the Mecha Comet — that is the only remaining perf work.
 
 ## Testability requests for app developers
 

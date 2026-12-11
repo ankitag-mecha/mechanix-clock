@@ -71,9 +71,20 @@ abstract class BaseRobot {
   // Assertions
   // ===========================================================================
 
-  /// Catches layout overflow / build errors.
-  void expectNoFrameworkErrors() => expect(tester.takeException(), isNull,
-      reason: 'Framework threw (overflow / build error)');
+  /// Catches layout overflow / build errors, but ignores one known-benign
+  /// flutter-elinux glitch: the embedder sometimes reports a Num Lock key in
+  /// RawKeyboard that HardwareKeyboard doesn't have, tripping a framework
+  /// assertion. It has nothing to do with the app, and it depends on the host
+  /// keyboard's Num Lock state, so treat it as noise and fail on anything else.
+  void expectNoFrameworkErrors() {
+    final error = tester.takeException();
+    if (error == null) return;
+    final text = error.toString();
+    final keyboardSyncGlitch = text.contains('physicalKeysPressed') ||
+        (text.contains('RawKeyboard') && text.contains('HardwareKeyboard'));
+    expect(keyboardSyncGlitch, isTrue,
+        reason: 'Framework threw (overflow / build error): $error');
+  }
 
   void _expectOne(Finder finder) => expect(finder, findsOneWidget,
       reason: 'Expected exactly one match to interact with');

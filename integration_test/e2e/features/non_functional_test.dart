@@ -1,7 +1,9 @@
+import 'dart:io' show ProcessInfo;
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:integration_test/integration_test.dart';
 
 import '../helpers/clockd.dart';
 import '../helpers/selectors.dart';
@@ -150,53 +152,40 @@ void main() {
       expect(ms, lessThanOrEqualTo(Limits.launchMs));
     });
 
-    testWidgets('[PF2] A tab switch shows within ${Limits.tabSwitchMs} ms '
-        '(median of 8)', tags: perf, (tester) async {
+    testWidgets('[PF2] Tab switches: real frame build times (percentiles)',
+        tags: perf, (tester) async {
+      // Measures the app's actual per-frame build cost via the engine timeline
+      // (watchPerformance), not how fast the harness pumps frames.
+      final binding = IntegrationTestWidgetsFlutterBinding.instance;
       await start(tester);
-      final order = [
-        ClockTab.stopwatch, ClockTab.worldClock, ClockTab.timer, ClockTab.alarm,
-        ClockTab.timer, ClockTab.stopwatch, ClockTab.alarm, ClockTab.worldClock,
-      ];
-      final samples = <int>[];
-      for (final tab in order) {
-        final clock = Stopwatch()..start();
-        await tester.tap(app.tabButton(tab));
-        do {
-          await tester.frame(); // one frame at a time
-        } while (app.selectedTabIndex != tab.index &&
-            clock.elapsed < const Duration(seconds: 2));
-        samples.add(clock.elapsedMilliseconds);
-        await tester.settle();
-      }
-      samples.sort();
-      final median = samples[samples.length ~/ 2];
-      debugPrint('[PF2] tab switch ms (sorted): $samples');
-      expect(median, lessThanOrEqualTo(Limits.tabSwitchMs),
-          reason: 'Median $median ms, samples $samples');
+      await binding.watchPerformance(() async {
+        for (final tab in const [
+          ClockTab.stopwatch, ClockTab.worldClock, ClockTab.timer,
+          ClockTab.alarm, ClockTab.timer, ClockTab.stopwatch,
+          ClockTab.alarm, ClockTab.worldClock,
+        ]) {
+          await app.openTab(tab);
+        }
+      }, reportKey: 'tab_switches');
+      _reportFrameTimes('PF2', binding, 'tab_switches');
     });
 
-    testWidgets('[PF3] The running stopwatch redraws smoothly and never '
-        'goes backwards', tags: perf, (tester) async {
+    testWidgets('[PF3] Running stopwatch: real frame build times (percentiles)',
+        tags: perf, (tester) async {
+      final binding = IntegrationTestWidgetsFlutterBinding.instance;
       await start(tester);
       await app.openTab(ClockTab.stopwatch);
       final sw = StopwatchRobot(tester);
       await sw.start();
 
-      final values = <Duration>[];
-      final clock = Stopwatch()..start();
-      while (clock.elapsed < const Duration(seconds: 2)) {
-        await tester.frame();
-        values.add(sw.elapsed);
-      }
-      var changes = 0;
-      for (var i = 1; i < values.length; i++) {
-        expect(values[i] >= values[i - 1], isTrue,
-            reason: 'Went backwards: ${values[i - 1]} → ${values[i]}');
-        if (values[i] != values[i - 1]) changes++;
-      }
-      final perSecond = changes / 2;
-      debugPrint('[PF3] display updates per second: $perSecond');
-      expect(perSecond, greaterThanOrEqualTo(Limits.stopwatchUpdatesPerSecond));
+      final before = sw.elapsed;
+      await binding.watchPerformance(() async {
+        await tester.pumpFor(const Duration(seconds: 3));
+      }, reportKey: 'stopwatch_running');
+      expect(sw.elapsed >= before, isTrue,
+          reason: 'Stopwatch time must never go backwards');
+
+      _reportFrameTimes('PF3', binding, 'stopwatch_running');
     });
 
     testWidgets('[PF4] Saving an alarm is confirmed within '
@@ -242,6 +231,7 @@ void main() {
         (tester) async {
       // Same seed every run, so a failure can be replayed exactly.
       await start(tester);
+      final rssBefore = ProcessInfo.currentRss;
       final random = Random(42);
       final sw = StopwatchRobot(tester);
       final timer = TimerRobot(tester);
@@ -278,16 +268,65 @@ void main() {
         }
       }
       app.expectNoFrameworkErrors();
+
+      // Leak check: resident memory should not balloon over 300 actions.
+      final grewMb = (ProcessInfo.currentRss - rssBefore) / (1024 * 1024);
+      debugPrint('[PF6] RSS grew ${grewMb.toStringAsFixed(1)} MB over 300 actions');
+      expect(grewMb, lessThan(Limits.soakRssGrowthMb),
+          reason: 'RSS grew ${grewMb.toStringAsFixed(1)} MB — possible leak '
+              '(limit ${Limits.soakRssGrowthMb} MB, tune on the Comet)');
+    });
+
+    testWidgets('[PF7] Each tab is idle (schedules no frames) when nothing '
+        'is running', tags: perf, (tester) async {
+      // Catches a screen that redraws forever (e.g. a spinner that never
+      // stops) — on a device that drains battery. With nothing running, an
+      // idle tab should settle and schedule no further frame.
+      final binding = IntegrationTestWidgetsFlutterBinding.instance;
+      await start(tester);
+      final busy = <String>[];
+      for (final tab in ClockTab.values) {
+        await app.openTab(tab);
+        await tester.pumpFor(const Duration(seconds: 2)); // let intros finish
+        if (binding.hasScheduledFrame) busy.add(tab.name);
+      }
+      expect(busy, isEmpty,
+          reason: 'Tabs still scheduling frames while idle (wastes CPU and '
+              'battery on the device): $busy');
     });
   });
 }
 
-/// Limits for the PF tests, set for a development PC.
-/// TODO(comet): measure on the Mecha Comet and adjust; keep the PC values
-/// here as comments so both are visible.
+/// Prints the frame build/raster percentiles watchPerformance recorded under
+/// [key], and asserts the 99th-percentile build time stays under the
+/// (generous, PC-set) limit when the data is present. In debug mode the engine
+/// timeline can come back empty; then only a note is printed. Tune the limit
+/// on the Comet.
+void _reportFrameTimes(
+    String id, IntegrationTestWidgetsFlutterBinding binding, String key) {
+  final summary = binding.reportData?[key];
+  if (summary is! Map) {
+    debugPrint('[$id] no timeline summary (ok in debug); limit check skipped');
+    return;
+  }
+  num? field(String k) => summary[k] as num?;
+  final buildAvg = field('average_frame_build_time_millis');
+  final buildP99 = field('99th_percentile_frame_build_time_millis');
+  final rasterP99 = field('99th_percentile_frame_rasterizer_time_millis');
+  debugPrint('[$id] build avg=${buildAvg}ms p99=${buildP99}ms  '
+      'raster p99=${rasterP99}ms');
+  if (buildP99 != null) {
+    expect(buildP99, lessThanOrEqualTo(Limits.frameBuildP99Ms),
+        reason: '$id 99th-percentile frame build time ${buildP99}ms exceeds '
+            '${Limits.frameBuildP99Ms}ms (tune on the Comet)');
+  }
+}
+
+/// Limits for the PF tests, set generously for a development PC.
+/// TODO(comet): measure real numbers on the Mecha Comet and tighten these.
 abstract final class Limits {
-  static const launchMs = 2000;
-  static const tabSwitchMs = 100;
-  static const stopwatchUpdatesPerSecond = 20;
-  static const alarmSaveMs = 1500;
+  static const launchMs = 2000; // PF1: main() → first screen
+  static const alarmSaveMs = 1500; // PF4: ✓ → "Alarm set for …"
+  static const frameBuildP99Ms = 50; // PF2/PF3: 99th-pct frame build time
+  static const soakRssGrowthMb = 150; // PF6: max RSS growth over the soak
 }

@@ -59,27 +59,34 @@ run against your normal bus (mxclockd already running in another terminal, no
 `dbus-run-session`), the reset **will delete the alarms you set by hand** — only
 do that on a throwaway machine.
 
-Keep the screen on, the lid open and **the test window visible** (not
-minimised, fully covered or on another workspace). A hidden window stops
-getting frames and a test stalls; each test is bounded by a 2-minute timeout
-(`defaultTestTimeout`), so one stall fails that test instead of hanging the run,
-but the suite still needs a visible window to pass. To block lock and sleep for
-the length of a run, prefix the command with
-`gnome-session-inhibit --inhibit idle:suspend`.
+**Keep the test window visible while a run is going** (not minimised, fully
+covered or on another workspace). A hidden window stops getting frames on
+Wayland and a test stalls. The wrapper caps the whole run with an overall
+timeout so a stall is stopped rather than hanging forever — you just re-run.
 
 ## Run
 
-Single feature, for day-to-day work (seconds to a couple of minutes):
+Full suite. `timeout` caps the whole run so a stall can't hang it; `dbus-run-session`
+gives it a private bus with its own mxclockd (your real alarms stay untouched):
 
 ```bash
-flutter-elinux test integration_test/e2e/features/stopwatch_test.dart \
-  -d elinux-wayland --dart-define=E2E_ALLOW_RESET=true
+timeout --foreground 30m \
+  dbus-run-session -- sh -c '
+    RUST_LOG=warn ~/mxclockd/target/release/mxclockd & sleep 2
+    flutter-elinux test integration_test/e2e/all_test.dart -d elinux-wayland \
+      --dart-define=E2E_ALLOW_RESET=true --exclude-tags assumption,perf'
 ```
 
-The full suite is the dbus-run-session command above. The default excludes
-`assumption` (documented findings, see TEST_PLAN.md) and `perf` (PC-tuned
-performance checks — run them explicitly with `--tags perf` once limits are
-measured on the Comet). Add `clean-state` to also skip fresh-install checks. The list of failed tests is printed at the end of each run.
+- One feature file: swap `all_test.dart` for e.g. `features/alarm_test.dart`.
+- Performance tests: use `--tags perf` in place of the excludes.
+- `--exclude-tags assumption,perf` skips the documented findings (TEST_PLAN.md)
+  and the PC-tuned perf checks; add `clean-state` to also skip fresh-install
+  checks. The list of failed tests prints at the end.
+
+Adjust `~/mxclockd/target/release/mxclockd` if the daemon lives elsewhere. For a
+fully unattended run (CI, or when you can't keep the window visible), prefix with
+`xvfb-run -a -s "-screen 0 1280x1024x24"` and use `-d elinux-x11` (needs the
+`xvfb` package).
 
 ## Rules
 
