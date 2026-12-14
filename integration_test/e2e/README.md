@@ -39,25 +39,20 @@ speed limits in `features/non_functional_test.dart` (`Limits`).
 
 ## Before you run
 
-Timer and alarm tests need **mxclockd**, and every test clears all alarms and
-timers before it runs. That is destructive, so it is gated two ways:
+Every test clears all alarms, timers and the app's saved preferences before it
+runs. That is destructive, so isolate it so it can only ever touch throwaway
+data, three ways:
 
-- The tests refuse to run unless you pass `--dart-define=E2E_ALLOW_RESET=true`.
-  Without it, the first test fails with a message explaining why.
-- **Run against a private bus** so there is no real data to lose. `dbus-run-session`
-  gives the test its own session bus; start mxclockd on that same bus:
+- `--dart-define=E2E_ALLOW_RESET=true` — the tests refuse to run without it.
+- `XDG_DATA_HOME="$(mktemp -d)"` — a throwaway data dir. The Linux
+  `shared_preferences` plugin stores under `$XDG_DATA_HOME`, and mxclockd keeps
+  its `state.json` there too, so this protects the person's **world clocks,
+  timer presets, last tab and alarms** (not just the D-Bus side).
+- `dbus-run-session` — a private session bus with its own mxclockd.
 
-```bash
-dbus-run-session -- sh -c '
-  RUST_LOG=info ~/mxclockd/target/release/mxclockd &
-  flutter-elinux test integration_test/e2e/all_test.dart -d elinux-wayland \
-    --dart-define=E2E_ALLOW_RESET=true --exclude-tags assumption,perf'
-```
-
-That is the CI-safe form and it never touches your own alarms. If you instead
-run against your normal bus (mxclockd already running in another terminal, no
-`dbus-run-session`), the reset **will delete the alarms you set by hand** — only
-do that on a throwaway machine.
+The full run command (below) includes all three. Without them — e.g. running
+against your normal bus and home dir — the reset **will delete your real clocks,
+timers and alarms**.
 
 **Keep the test window visible while a run is going** (not minimised, fully
 covered or on another workspace). A hidden window stops getting frames on
@@ -66,10 +61,12 @@ timeout so a stall is stopped rather than hanging forever — you just re-run.
 
 ## Run
 
-Full suite. `timeout` caps the whole run so a stall can't hang it; `dbus-run-session`
-gives it a private bus with its own mxclockd (your real alarms stay untouched):
+Full suite. `timeout` caps the whole run so a stall can't hang it;
+`XDG_DATA_HOME` + `dbus-run-session` keep it on throwaway data (your real
+clocks, timers and alarms stay untouched):
 
 ```bash
+XDG_DATA_HOME="$(mktemp -d)" \
 timeout --foreground 30m \
   dbus-run-session -- sh -c '
     RUST_LOG=warn ~/mxclockd/target/release/mxclockd & sleep 2

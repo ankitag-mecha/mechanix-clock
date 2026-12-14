@@ -231,9 +231,9 @@ Usability checks hold anywhere. Speed limits (`Limits` in
 | PF2 | Tab switches: 99th-pct frame build time (watchPerformance) | perf | ◐ reports on Comet |
 | PF3 | Running stopwatch: 99th-pct frame build time; time never backwards | perf | ◐ reports on Comet |
 | PF4 | Saving an alarm is confirmed within 1.5 s | perf | ☑ (375 ms) |
-| PF5 | 20 alarms: list loads, scrolls to the last, no errors | perf | ☑ |
+| PF5 | 20 alarms: list loads, scrolls to the last, no errors | | ◐ |
 | PF6 | Soak: 300 actions, no errors, RSS growth under limit | perf, slow | ☑ |
-| PF7 | Each tab is idle (schedules no frames) when nothing runs | perf | ◐ confirm on Comet |
+| PF7 | Each tab is idle (schedules no frames) when nothing runs | | ◐ |
 
 **Findings for the team (from Phase 5):**
 - **Tap targets below 48×48 dp** in the alarm editor: the "Alarm time" row is
@@ -286,7 +286,20 @@ From the developer review of the first commit:
 8. **PF tests tagged `perf`, excluded by default** until their limits are
    measured on the Comet. Run them with `--tags perf`. (Point 8.)
 
-All review points addressed. The `perf`-tagged limits (frame build p99, RSS
+All review points addressed (round 1).
+
+## Review round 2 — fixes applied
+
+- **SharedPreferences no longer touches real data.** The run command sets a
+  throwaway `XDG_DATA_HOME="$(mktemp -d)"`. The Linux `shared_preferences`
+  plugin (shared_preferences_linux → path_provider_linux → xdg_directories)
+  stores under `$XDG_DATA_HOME`, and mxclockd's `state.json` lives there too,
+  so world clocks, timer presets, last tab and alarms are all isolated —
+  `dbus-run-session` alone only covered the D-Bus side.
+- **PF5 and PF7 are no longer `perf`-tagged.** They are correctness checks with
+  no PC-tuned numbers (20 alarms scroll without errors; an idle tab schedules
+  no frames), so they now run by default — a never-ending spinner would be
+  caught, not hidden. The genuinely PC-tuned ones (PF1–PF4, PF6) stay `perf`. The `perf`-tagged limits (frame build p99, RSS
 growth, launch, alarm-save) are deliberately generous and must be tightened
 once measured on the Mecha Comet — that is the only remaining perf work.
 

@@ -84,13 +84,19 @@ const allowReset = bool.fromEnvironment('E2E_ALLOW_RESET');
 ///   stopwatch_state, clockd_timer_ids;
 /// * every alarm and timer in mxclockd (also stops one that is ringing).
 ///
-/// This is DESTRUCTIVE: it deletes every alarm and timer on the machine, so
-/// it refuses to run unless [allowReset] is set. The safe way to run is on a
-/// throwaway bus so there is no real data to lose:
+/// This is DESTRUCTIVE: it deletes every alarm and timer, and clears the app's
+/// SharedPreferences. So it refuses to run unless [allowReset] is set, and the
+/// safe way to run is fully isolated so there is no real data to lose:
 ///
-///   dbus-run-session -- sh -c \
+///   XDG_DATA_HOME="$(mktemp -d)" dbus-run-session -- sh -c \
 ///     './mxclockd & flutter-elinux test integration_test/e2e/all_test.dart \
 ///        -d elinux-wayland --dart-define=E2E_ALLOW_RESET=true'
+///
+/// A private D-Bus session isolates mxclockd; a throwaway XDG_DATA_HOME isolates
+/// SharedPreferences (shared_preferences_linux stores under
+/// xdg.dataHome = $XDG_DATA_HOME, falling back to $HOME/.local/share) AND
+/// mxclockd's own state file, so the person's real clocks/timers/alarms and
+/// last tab are untouched.
 Future<void> resetAppData() async {
   if (!allowReset) {
     throw StateError(

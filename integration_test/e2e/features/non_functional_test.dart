@@ -205,7 +205,7 @@ void main() {
     });
 
     testWidgets('[PF5] 20 alarms: the list loads, scrolls to the last one, '
-        'no errors', tags: perf, (tester) async {
+        'no errors', (tester) async {
       await start(tester);
       // Six hours from now, 7 min apart: none of them rings during the run.
       final first = DateTime.now().add(const Duration(hours: 6));
@@ -278,7 +278,7 @@ void main() {
     });
 
     testWidgets('[PF7] Each tab is idle (schedules no frames) when nothing '
-        'is running', tags: perf, (tester) async {
+        'is running', (tester) async {
       // Catches a screen that redraws forever (e.g. a spinner that never
       // stops) — on a device that drains battery. With nothing running, an
       // idle tab should settle and schedule no further frame.
