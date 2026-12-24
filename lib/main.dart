@@ -27,20 +27,22 @@ void main() {
   // mxclockd stores, schedules and rings alarms and timers (started by D-Bus
   // activation); the app has no ringing UI of its own.
   final clockd = ClockdClient()..start();
-  final alarmRepository = AlarmRepository(client: clockd);
-  final timerRepository = TimerRepository();
-  final worldClockRepository = WorldClockRepository();
-  final systemAlarmService = SystemAlarmService(client: clockd);
 
+  runApp(buildApp(clockd));
+}
+
+/// Wires the repositories, services and widget tree over [clockd]. Shared by
+/// [main] and the integration tests so both build the app the same way. The
+/// caller owns [clockd] (start/dispose) and loads the timezone data.
+MechanixClockApp buildApp(ClockdClient clockd) {
+  final systemAlarmService = SystemAlarmService(client: clockd);
   _configureLocalTimezone(systemAlarmService);
 
-  runApp(
-    MechanixClockApp(
-      repository: alarmRepository,
-      timerRepository: timerRepository,
-      worldClockRepository: worldClockRepository,
-      systemAlarmService: systemAlarmService,
-    ),
+  return MechanixClockApp(
+    repository: AlarmRepository(client: clockd),
+    timerRepository: TimerRepository(),
+    worldClockRepository: WorldClockRepository(),
+    systemAlarmService: systemAlarmService,
   );
 }
 

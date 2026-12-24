@@ -1,13 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mechanix_clock/core/services/clockd_client.dart';
-import 'package:mechanix_clock/core/utils/system_alarm_service.dart';
-import 'package:mechanix_clock/features/alarm/data/repository/alarm_repository.dart';
-import 'package:mechanix_clock/features/timer/data/repository/timer_repository.dart';
-import 'package:mechanix_clock/features/world_clock/data/repository/world_clock_repository.dart';
-import 'package:mechanix_clock/main.dart' show MechanixClockApp;
+import 'package:mechanix_clock/main.dart' show buildApp;
 import 'package:timezone/data/latest_10y.dart' as tz_data;
-import 'package:timezone/timezone.dart' as tz;
 import 'package:widgets/widgets.dart' show MechanixNavigationBar;
 
 import '../helpers/finders.dart';
@@ -69,9 +64,14 @@ class AppRobot extends BaseRobot {
     await tester.pumpFor(const Duration(seconds: 1));
   }
 
-  /// Builds the app in-test with test-owned repositories over a single
-  /// ClockdClient that is disposed at the end of the test (addTearDown) and
-  /// before any relaunch. This mirrors main() without leaking the client.
+  /// Builds the app in-test over a single test-owned ClockdClient that is
+  /// disposed at the end of the test (addTearDown) and before any relaunch.
+  ///
+  /// The widget tree, repositories, services and timezone-local setup all come
+  /// from [buildApp] in lib/main.dart — the SAME factory main() uses — so the
+  /// test can never drift from what ships. The only thing done here and not in
+  /// buildApp is owning the client's lifecycle and the once-per-process
+  /// timezone-data load (main() does that load itself at startup).
   Future<void> _pumpApp() async {
     await _disposeClient(); // never run two clients at once
 
@@ -84,19 +84,7 @@ class AppRobot extends BaseRobot {
     _clockd = clockd;
     addTearDown(_disposeClient); // dispose even if the test throws
 
-    final systemAlarmService = SystemAlarmService(client: clockd);
-    try {
-      tz.setLocalLocation(tz.getLocation(systemAlarmService.getTimezoneSync()));
-    } catch (_) {
-      tz.setLocalLocation(tz.UTC);
-    }
-
-    await tester.pumpWidget(MechanixClockApp(
-      repository: AlarmRepository(client: clockd),
-      timerRepository: TimerRepository(),
-      worldClockRepository: WorldClockRepository(),
-      systemAlarmService: systemAlarmService,
-    ));
+    await tester.pumpWidget(buildApp(clockd));
   }
 
   Future<void> _disposeClient() async {

@@ -31,7 +31,7 @@ void main() {
   // ===========================================================================
   group('World clock: adding cities', () {
     testWidgets('[WC1] Fresh install: empty state with a hint',
-        tags: cleanState, (tester) async {
+        (tester) async {
       await start(tester);
       wc.expectEmptyState();
     });

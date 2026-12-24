@@ -7,24 +7,15 @@ import 'clockd.dart';
 
 // =============================================================================
 // Tags (declared in dart_test.yaml). Filter with e.g.
-//   --exclude-tags assumption,clean-state,slow
+//   --exclude-tags assumption,slow
 // =============================================================================
 
 /// Asserts a product decision that is not confirmed yet.
 /// A failure means "check the spec", not necessarily a bug.
 const assumption = 'assumption';
 
-/// Needs fresh app data (no saved alarms / clocks / custom timers).
-/// Reliable only once [resetAppData] is wired up.
-const cleanState = 'clean-state';
-
 /// Waits on real time (stopwatch, timer countdown, alarm ringing).
 const slow = 'slow';
-
-/// Performance checks whose limits are tuned for a dev PC and, for some,
-/// measure the test harness rather than real rendering. Excluded from default
-/// runs until re-measured on the Mecha Comet (see TEST_PLAN.md, review point 8).
-const perf = 'perf';
 
 // =============================================================================
 // Suite setup

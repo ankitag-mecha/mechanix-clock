@@ -39,7 +39,7 @@ void main() {
   // ===========================================================================
   group('Timer: setup screen', () {
     testWidgets('[TM1] Fresh install: picker 00:01:00 and the default presets',
-        tags: cleanState, (tester) async {
+        (tester) async {
       await start(tester);
       timer.expectSetupScreen();
       expect(timer.pickerValue, oneMinute);

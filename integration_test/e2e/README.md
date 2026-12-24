@@ -71,14 +71,21 @@ timeout --foreground 30m \
   dbus-run-session -- sh -c '
     RUST_LOG=warn ~/mxclockd/target/release/mxclockd & sleep 2
     flutter-elinux test integration_test/e2e/all_test.dart -d elinux-wayland \
-      --dart-define=E2E_ALLOW_RESET=true --exclude-tags assumption,perf'
+      --dart-define=E2E_ALLOW_RESET=true --exclude-tags assumption'
 ```
 
 - One feature file: swap `all_test.dart` for e.g. `features/alarm_test.dart`.
-- Performance tests: use `--tags perf` in place of the excludes.
-- `--exclude-tags assumption,perf` skips the documented findings (TEST_PLAN.md)
-  and the PC-tuned perf checks; add `clean-state` to also skip fresh-install
-  checks. The list of failed tests prints at the end.
+- `--exclude-tags assumption` skips the unconfirmed-spec checks (U1, U4, WC13);
+  failed tests print at the end.
+- Performance measurements are **not** in `all_test.dart`. They live in
+  `features/perf_test.dart` and only log numbers — debug builds aren't
+  representative. For real numbers run that file against a profile build:
+
+```bash
+flutter-elinux drive --profile \
+  --driver=test_driver/integration_driver.dart \
+  --target=integration_test/e2e/features/perf_test.dart -d elinux-wayland
+```
 
 Adjust `~/mxclockd/target/release/mxclockd` if the daemon lives elsewhere. For a
 fully unattended run (CI, or when you can't keep the window visible), prefix with

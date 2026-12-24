@@ -74,7 +74,7 @@ void main() {
   // ===========================================================================
   group('Default screens', () {
     testWidgets('[N7] Alarm: "NO ALARMS" on fresh install',
-        tags: cleanState, (tester) async {
+        (tester) async {
       await start(tester);
       await app.openTab(ClockTab.alarm);
       expect(find.textContaining(Texts.noAlarms), findsOneWidget);
@@ -89,14 +89,14 @@ void main() {
     });
 
     testWidgets('[N9] World clock: empty state on fresh install',
-        tags: cleanState, (tester) async {
+        (tester) async {
       await start(tester);
       await app.openTab(ClockTab.worldClock);
       expect(find.textContaining(Texts.noClocks), findsOneWidget);
     });
 
     testWidgets('[N10] Timer: default presets 01:00, 05:00, 10:00, 30:00',
-        tags: cleanState, (tester) async {
+        (tester) async {
       await start(tester);
       await app.openTab(ClockTab.timer);
       final missing = [

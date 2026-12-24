@@ -70,7 +70,7 @@ void main() {
   // AL. CREATE
   // ===========================================================================
   group('Alarm: create', () {
-    testWidgets('[AL1] Fresh install: "NO ALARMS"', tags: cleanState,
+    testWidgets('[AL1] Fresh install: "NO ALARMS"',
         (tester) async {
       await start(tester);
       alarm.expectEmpty();
